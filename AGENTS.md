@@ -6,7 +6,6 @@ Você está trabalhando no backend do sistema **Mapeia Focos**. Siga rigorosamen
 - **Framework:** NestJS (Node.js) com TypeScript.
 - **ORM:** Drizzle ORM integrado ao PostgreSQL.
 - **Storage:** Cloudflare R2 (API S3) via `infra/storage`.
-- **Cache/Sessões:** Redis via `infra/redis`.
 - **Validação:** `class-validator` / `class-transformer` (na camada de DTOs).
 
 ## 2. Padrão Arquitetural (Clean Architecture + MVC)
