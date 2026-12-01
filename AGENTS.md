@@ -76,6 +76,7 @@ A estrutura de pastas (`src/`) segue uma organização em primeiro nível rigoro
 
 ## 6. Documentação e Referências
 - **Diagrama ER (DER):** O modelo relacional oficial do banco de dados (tabelas, colunas, enums e relacionamentos) está documentado em `docs/01-diagrama-entidade-relacionamento.md`. **Sempre que o banco for alterado, o DER deve ser atualizado obrigatoriamente.**
+- **Catálogo de Rotas da API:** A referência oficial de endpoints, parâmetros e `@Roles` está documentada em `docs/02-catalogo-de-rotas.md`. **Sempre que rotas, parâmetros ou permissões forem adicionados ou alterados em `src/controllers/`, este documento deve ser atualizado obrigatoriamente.**
 
 ## 7. Controle de Versão (Git)
 - **Não faça commits sem que seja explicitamente solicitado pelo usuário.** Mantenha as modificações na árvore de trabalho (working tree) prontas para revisão e aguarde a autorização antes de criar qualquer commit.

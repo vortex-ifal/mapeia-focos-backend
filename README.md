@@ -173,5 +173,6 @@ Ao abrir uma PR, preencha as seções obrigatórias:
 Para consultar a modelagem de dados, arquitetura e padrões adotados no projeto, veja os documentos dedicados:
 
 - **[Diagrama Entidade-Relacionamento (DER)](./docs/01-diagrama-entidade-relacionamento.md)**: Modelagem oficial do banco de dados (tabelas, colunas, enums e relacionamentos).
+- **[Catálogo de Rotas da API](./docs/02-catalogo-de-rotas.md)**: Listagem de endpoints agrupados por tag do Swagger, com método HTTP, path, parâmetros, roles e descrição.
 - **[Diretrizes e Padrões do Backend (AGENTS.md)](./AGENTS.md)**: Regras de Clean Architecture + MVC, organização de camadas (`controllers`, `services`, `entities`, `mappers`, `repositories`), regras de negócio e barrel exports (`index.ts`).
 - **[Template de Pull Request (.github/pull_request_template.md)](./.github/pull_request_template.md)**: Modelo padrão e obrigatório para descrição, justificativas arquiteturais e checklist de qualidade de PRs.
