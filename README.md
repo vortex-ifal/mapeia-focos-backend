@@ -36,7 +36,7 @@ pnpm install
 
 ### 2. Configurar Variáveis de Ambiente
 
-Crie um arquivo `.env` na raiz do projeto a partir do modelo [.env.example](file://.env.example):
+Crie um arquivo `.env` na raiz do projeto a partir do modelo [.env.example](./.env.example):
 
 ```bash
 cp .env.example .env
@@ -172,6 +172,6 @@ Ao abrir uma PR, preencha as seções obrigatórias:
 
 Para consultar a modelagem de dados, arquitetura e padrões adotados no projeto, veja os documentos dedicados:
 
-- **[Diagrama Entidade-Relacionamento (DER)](./docs/diagrams/der-mapeia-focos.md)**: Modelagem oficial do banco de dados (tabelas, colunas, enums e relacionamentos).
+- **[Diagrama Entidade-Relacionamento (DER)](./docs/01-diagrama-entidade-relacionamento.md)**: Modelagem oficial do banco de dados (tabelas, colunas, enums e relacionamentos).
 - **[Diretrizes e Padrões do Backend (AGENTS.md)](./AGENTS.md)**: Regras de Clean Architecture + MVC, organização de camadas (`controllers`, `services`, `entities`, `mappers`, `repositories`), regras de negócio e barrel exports (`index.ts`).
 - **[Template de Pull Request (.github/pull_request_template.md)](./.github/pull_request_template.md)**: Modelo padrão e obrigatório para descrição, justificativas arquiteturais e checklist de qualidade de PRs.
