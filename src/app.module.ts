@@ -3,8 +3,15 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard, RolesGuard } from './common';
 import { LoggingInterceptor } from './config';
-import { CryptoModule, DatabaseModule, LoggerModule, StorageModule } from './infra';
-import { AuthModule, OccurrencesModule, UsersModule } from './modules';
+import {
+  AuthModule,
+  CryptoModule,
+  DatabaseModule,
+  LoggerModule,
+  OccurrencesModule,
+  StorageModule,
+  UsersModule,
+} from './modules';
 
 @Module({
   imports: [

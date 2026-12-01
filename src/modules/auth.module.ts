@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from '../controllers';
-import { CryptoModule } from '../infra';
 import { AuthMapper } from '../mappers';
 import { AuthService } from '../services';
+import { CryptoModule } from './crypto.module';
 import { UsersModule } from './users.module';
 
 @Module({

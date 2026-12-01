@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { AppLogger } from './app-logger.service';
+import { AppLogger } from '../infra';
 
 @Global()
 @Module({
