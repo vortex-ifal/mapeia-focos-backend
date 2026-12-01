@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard, RolesGuard } from './common';
-import { CryptoModule, DatabaseModule, StorageModule } from './infra';
+import { LoggingInterceptor } from './config';
+import { CryptoModule, DatabaseModule, LoggerModule, StorageModule } from './infra';
 import { AuthModule, OccurrencesModule, UsersModule } from './modules';
 
 @Module({
@@ -10,6 +11,7 @@ import { AuthModule, OccurrencesModule, UsersModule } from './modules';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    LoggerModule,
     DatabaseModule,
     StorageModule,
     CryptoModule,
@@ -26,6 +28,10 @@ import { AuthModule, OccurrencesModule, UsersModule } from './modules';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: LoggingInterceptor,
     },
   ],
 })
