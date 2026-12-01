@@ -1,6 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { STORAGE_PROVIDER } from './storage.constants';
-import { storageProvider } from './storage.provider';
+import { STORAGE_PROVIDER, storageProvider } from '../infra';
 
 @Global()
 @Module({
