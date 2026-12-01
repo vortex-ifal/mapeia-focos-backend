@@ -79,4 +79,5 @@ A estrutura de pastas (`src/`) segue uma organização em primeiro nível rigoro
 - **Catálogo de Rotas da API:** A referência oficial de endpoints, parâmetros e `@Roles` está documentada em `docs/02-catalogo-de-rotas.md`. **Sempre que rotas, parâmetros ou permissões forem adicionados ou alterados em `src/controllers/`, este documento deve ser atualizado obrigatoriamente.**
 
 ## 7. Controle de Versão (Git)
-- **Não faça commits sem que seja explicitamente solicitado pelo usuário.** Mantenha as modificações na árvore de trabalho (working tree) prontas para revisão e aguarde a autorização antes de criar qualquer commit.
+- **Não faça commits nem altere a staging area (`git add`, `git reset`, `git restore --staged`) sem que seja explicitamente solicitado pelo usuário.** Preserve intactos os arquivos já colocados em staging pelo usuário e aguarde autorização antes de criar qualquer commit.
+- **Pull Requests (PRs):** Sempre que o usuário pedir para criar ou redigir um PR, leia e siga obrigatoriamente o template em `.github/pull_request_template.md`.
