@@ -47,3 +47,11 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/agents/occurrences` | Query: `AgentWorklistQueryDto` | `agent` | Lista de trabalho do agente |
 | `GET` | `/agents/dashboard` | — | `agent` | Resumo diário do agente |
 | `GET` | `/agents` | — | `manager` | Listar agentes e suas tarefas em andamento |
+
+---
+
+## Users
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/users/occurrences` | Query: `PaginationQueryDto` | `citizen` | Listar ocorrências do cidadão autenticado |

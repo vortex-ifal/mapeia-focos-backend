@@ -404,6 +404,9 @@ export class OccurrencesRepository {
       latestAssignments && filters?.agentId
         ? eq(latestAssignments.agentId, filters.agentId)
         : undefined,
+      filters?.userId
+        ? eq(occurrencesTable.userId, filters.userId)
+        : undefined,
     );
 
     let rowsQuery = this.db
