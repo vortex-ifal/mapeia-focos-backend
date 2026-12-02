@@ -10,6 +10,7 @@ import {
   LoggerModule,
   OccurrencesModule,
   StorageModule,
+  TeamModule,
   UsersModule,
 } from './modules';
 
@@ -24,6 +25,7 @@ import {
     CryptoModule,
     OccurrencesModule,
     UsersModule,
+    TeamModule,
     AuthModule,
   ],
   controllers: [],

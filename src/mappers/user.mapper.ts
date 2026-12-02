@@ -4,11 +4,15 @@ import {
   UserBuilder,
   UserEntity,
   type AgentWorkloadReadModel,
+  type PaginationReadModel,
+  type TeamMemberReadModel,
 } from '../entities';
 import {
   AgentWorkloadResponseDto,
   CreatedResponseDto,
   CreateUserDto,
+  PaginationResponseDto,
+  TeamMemberResponseDto,
   UserProfileResponseDto,
 } from '../dtos';
 import { UserInsert, UserSelect } from '../infra';
@@ -47,6 +51,31 @@ export class UserMapper {
       name: entity.name,
       email: entity.email,
     };
+  }
+
+  toTeamMemberDto(readModel: TeamMemberReadModel): TeamMemberResponseDto {
+    return {
+      id: readModel.id,
+      name: readModel.name,
+      email: readModel.email,
+      role: readModel.role,
+      isActive: readModel.isActive,
+      activeTasksCount: readModel.activeTasksCount,
+    };
+  }
+
+  toPaginatedTeamMembersDto(
+    readModel: PaginationReadModel<TeamMemberReadModel>,
+  ): PaginationResponseDto<TeamMemberResponseDto> {
+    const data = readModel.data.map((item) => this.toTeamMemberDto(item));
+
+    return new PaginationResponseDto<TeamMemberResponseDto>(
+      data,
+      readModel.page,
+      readModel.pageSize,
+      readModel.total,
+      readModel.totalPages,
+    );
   }
 
   toPersistence(entity: UserEntity): UserInsert {

@@ -58,3 +58,11 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/users/profile` | — | `citizen` | Consultar perfil do cidadão autenticado (nome e e-mail) |
 | `PATCH` | `/users/profile` | Body: `UpdateUserProfileDto` | `citizen` | Atualizar exclusivamente o nome de exibição do cidadão autenticado |
 | `PATCH` | `/users/password` | Body: `UpdateUserPasswordDto` | `citizen` | Alterar senha do cidadão autenticado |
+
+---
+
+## Team
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/team` | Query: `ListTeamMembersQueryDto` | `manager` | Listar profissionais da equipe (ativos e desativados) com paginação, busca e contagem de tarefas ativas |

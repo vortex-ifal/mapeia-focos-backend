@@ -6,8 +6,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  createPaginationReadModel,
   UserEntity,
   type AgentWorkloadReadModel,
+  type ListTeamMembersFilters,
+  type PaginationReadModel,
+  type TeamMemberReadModel,
 } from '../entities';
 import { CryptoService } from '../infra';
 import { RolesRepository, UsersRepository } from '../repositories';
@@ -129,5 +133,19 @@ export class UserService {
 
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
     return this.usersRepository.findAgentsWithActiveTasks();
+  }
+
+  async findTeamMembers(
+    page: number,
+    pageSize: number,
+    filters?: ListTeamMembersFilters,
+  ): Promise<PaginationReadModel<TeamMemberReadModel>> {
+    const { items, total } = await this.usersRepository.findTeamMembers(
+      page,
+      pageSize,
+      filters,
+    );
+
+    return createPaginationReadModel(items, page, pageSize, total);
   }
 }
