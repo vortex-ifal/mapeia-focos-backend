@@ -1,5 +1,5 @@
-import * as bcrypt from 'bcrypt';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { CryptoService } from '../../src/infra';
 import * as schema from '../../src/infra/database/schema';
 import { rolesTable, usersTable } from '../../src/infra/database/schema';
 
@@ -15,14 +15,15 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
     throw new Error('Roles necessárias não encontradas na tabela "roles". Execute o seed de roles primeiro.');
   }
 
-  const defaultPasswordHash = await bcrypt.hash('Test1234!', 10);
+  const cryptoService = new CryptoService();
+  const defaultPasswordHash = await cryptoService.hash('Test1234!');
 
   const initialUsers = [
     {
       id: '01a1427d-cf30-7abd-8766-892c2952f620',
       name: 'Cidadão Padrão',
       email: 'cidadao@email.com',
-      cpf: '15793334009',
+      cpf: cryptoService.hashDeterministic('15793334009'),
       roleId: citizenRoleId,
       isActive: true,
       passwordHash: defaultPasswordHash,
@@ -31,7 +32,7 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
       id: '01a1427d-cf34-7f7d-9662-87d1921be41a',
       name: 'Agente de Endemias',
       email: 'agente@email.com',
-      cpf: '40288895029',
+      cpf: cryptoService.hashDeterministic('40288895029'),
       roleId: agentRoleId,
       isActive: true,
       passwordHash: defaultPasswordHash,
@@ -40,7 +41,7 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
       id: '01a1427d-cf37-79cb-8cbf-aaf0a1fdacd6',
       name: 'Gestor Geral',
       email: 'gestor@email.com',
-      cpf: '06612665084',
+      cpf: cryptoService.hashDeterministic('06612665084'),
       roleId: managerRoleId,
       isActive: true,
       passwordHash: defaultPasswordHash,

@@ -19,10 +19,10 @@ import {
   OccurrenceStatusesRepository,
 } from '../repositories';
 import { InspectionService, MediaService, OccurrenceService } from '../services';
-import { UsersModule } from './users.module';
+import { UsersCoreModule } from './users-core.module';
 
 @Module({
-  imports: [UsersModule],
+  imports: [UsersCoreModule],
   controllers: [OccurrencesController, AgentController],
   providers: [
     OccurrenceService,
@@ -45,6 +45,7 @@ import { UsersModule } from './users.module';
   ],
   exports: [
     OccurrenceService,
+    OccurrenceMapper,
     InspectionService,
     OccurrencesRepository,
     InspectionsRepository,

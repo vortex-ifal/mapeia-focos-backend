@@ -233,7 +233,7 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Buscar detalhes de uma ocorrência por ID',
     description:
-      'Retorna os dados detalhados da ocorrência ativa e suas mídias anexadas, omitindo dados sensíveis do cidadão (user_id).',
+      'Retorna os dados detalhados da ocorrência ativa, suas mídias anexadas e a linha do tempo de eventos/status, omitindo dados sensíveis do cidadão (user_id). Cidadãos só acessam ocorrências próprias e agentes só acessam ocorrências atribuídas a eles.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -245,13 +245,29 @@ export class OccurrencesController {
     description: 'Parâmetro ID inválido (deve ser um UUID válido).',
   })
   @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'Usuário sem permissão para visualizar esta ocorrência (ocorrência de terceiro ou não atribuída ao agente).',
+  })
+  @ApiResponse({
     status: HttpStatus.NOT_FOUND,
     description: 'Ocorrência não encontrada no sistema.',
   })
   async findById(
     @Param() params: UuidParamDto,
+    @CurrentUser() user: AuthenticatedUserPayload,
   ): Promise<OccurrenceDetailResponseDto> {
-    const detail = await this.occurrenceService.findDetailsById(params.id);
+    const requester =
+      user.role === 'citizen'
+        ? { userId: user.sub }
+        : user.role === 'agent'
+          ? { agentId: user.sub }
+          : undefined;
+
+    const detail = await this.occurrenceService.findDetailsById(
+      params.id,
+      requester,
+    );
     return this.occurrenceMapper.toDetailsDto(detail);
   }
 

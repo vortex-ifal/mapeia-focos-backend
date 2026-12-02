@@ -25,7 +25,7 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/occurrences/protocol/:protocol` | Path: `protocol` (`ProtocolParamDto`) | Pública | Consultar status de ocorrência por protocolo |
 | `GET` | `/occurrences/heatmap` | — | Pública | Coordenadas para mapa de calor de risco |
 | `GET` | `/occurrences/:id/territorial-context` | Path: `id` (`UuidParamDto`), Query: `TerritorialContextQueryDto` | `manager`, `agent` | Contexto territorial de uma ocorrência |
-| `GET` | `/occurrences/:id` | Path: `id` (`UuidParamDto`) | `manager`, `agent`, `citizen` | Buscar detalhes de uma ocorrência por ID |
+| `GET` | `/occurrences/:id` | Path: `id` (`UuidParamDto`) | `manager`, `agent`, `citizen` | Buscar detalhes de uma ocorrência por ID com mídias e linha do tempo (restrito ao dono para `citizen` e ao responsável para `agent`) |
 | `POST` | `/occurrences/:id/media` | Path: `id` (`UuidParamDto`), Multipart: `files` | `citizen`, `agent` | Fazer upload de mídias para uma ocorrência |
 | `PATCH` | `/occurrences/:id/status` | Path: `id` (`UuidParamDto`), Body: `UpdateOccurrenceStatusDto` | `manager` | Atualizar status de uma ocorrência |
 | `PATCH` | `/occurrences/:id/archive` | Path: `id` (`UuidParamDto`) | `manager` | Arquivar uma ocorrência |
@@ -47,3 +47,14 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/agents/occurrences` | Query: `AgentWorklistQueryDto` | `agent` | Lista de trabalho do agente |
 | `GET` | `/agents/dashboard` | — | `agent` | Resumo diário do agente |
 | `GET` | `/agents` | — | `manager` | Listar agentes e suas tarefas em andamento |
+
+---
+
+## Users
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/users/occurrences` | Query: `PaginationQueryDto` | `citizen` | Listar ocorrências do cidadão autenticado |
+| `GET` | `/users/profile` | — | `citizen` | Consultar perfil do cidadão autenticado (nome e e-mail) |
+| `PATCH` | `/users/profile` | Body: `UpdateUserProfileDto` | `citizen` | Atualizar exclusivamente o nome de exibição do cidadão autenticado |
+| `PATCH` | `/users/password` | Body: `UpdateUserPasswordDto` | `citizen` | Alterar senha do cidadão autenticado |

@@ -6,4 +6,5 @@ export interface ListOccurrencesFilters {
   priority?: OccurrencePriority;
   address?: string;
   agentId?: string;
+  userId?: string;
 }
