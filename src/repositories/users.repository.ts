@@ -103,6 +103,16 @@ export class UsersRepository {
     return Boolean(updated);
   }
 
+  async updatePassword(id: string, passwordHash: string): Promise<boolean> {
+    const [updated] = await this.db
+      .update(usersTable)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(usersTable.id, id))
+      .returning({ id: usersTable.id });
+
+    return Boolean(updated);
+  }
+
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
     const latestAssignments = this.db
       .selectDistinctOn([assignmentsTable.occurrenceId], {

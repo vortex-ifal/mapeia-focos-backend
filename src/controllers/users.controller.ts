@@ -22,6 +22,7 @@ import {
   OccurrenceResponseDto,
   PaginationQueryDto,
   PaginationResponseDto,
+  UpdateUserPasswordDto,
   UpdateUserProfileDto,
   UserProfileResponseDto,
 } from '../dtos';
@@ -134,5 +135,41 @@ export class UsersController {
     @Body() dto: UpdateUserProfileDto,
   ): Promise<void> {
     await this.userService.updateProfileName(user.sub, dto.name);
+  }
+
+  @Patch('password')
+  @Roles('citizen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Alterar senha do cidadão autenticado',
+    description:
+      'Valida a senha atual via bcrypt, exige no mínimo 8 caracteres para a nova senha e atualiza o hash no banco de dados.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Senha atualizada com sucesso.',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Dados inválidos ou tentativa de envio de campos não permitidos.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Token ausente/inválido ou senha atual incorreta.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Usuário não encontrado no sistema.',
+  })
+  async updatePassword(
+    @CurrentUser() user: AuthenticatedUserPayload,
+    @Body() dto: UpdateUserPasswordDto,
+  ): Promise<void> {
+    await this.userService.updatePassword(
+      user.sub,
+      dto.currentPassword,
+      dto.newPassword,
+    );
   }
 }

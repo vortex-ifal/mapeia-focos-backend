@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   UserEntity,
@@ -93,6 +94,34 @@ export class UserService {
 
   async updateProfileName(id: string, name: string): Promise<void> {
     const updated = await this.usersRepository.updateName(id, name.trim());
+    if (!updated) {
+      throw new NotFoundException('Usuário não encontrado no sistema');
+    }
+  }
+
+  async updatePassword(
+    id: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await this.usersRepository.findById(id);
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado no sistema');
+    }
+
+    const isCurrentPasswordValid = await this.cryptoService.compare(
+      currentPassword,
+      user.password,
+    );
+    if (!isCurrentPasswordValid) {
+      throw new UnauthorizedException('A senha atual informada está incorreta');
+    }
+
+    const newPasswordHash = await this.cryptoService.hash(newPassword);
+    const updated = await this.usersRepository.updatePassword(
+      id,
+      newPasswordHash,
+    );
     if (!updated) {
       throw new NotFoundException('Usuário não encontrado no sistema');
     }
