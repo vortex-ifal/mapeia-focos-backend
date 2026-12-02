@@ -1,4 +1,12 @@
-import { Controller, Get, HttpStatus, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiExtraModels,
@@ -14,10 +22,12 @@ import {
   OccurrenceResponseDto,
   PaginationQueryDto,
   PaginationResponseDto,
+  UpdateUserProfileDto,
+  UserProfileResponseDto,
 } from '../dtos';
 import type { ListOccurrencesFilters } from '../entities';
-import { OccurrenceMapper } from '../mappers';
-import { OccurrenceService } from '../services';
+import { OccurrenceMapper, UserMapper } from '../mappers';
+import { OccurrenceService, UserService } from '../services';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -26,6 +36,8 @@ export class UsersController {
   constructor(
     private readonly occurrenceService: OccurrenceService,
     private readonly occurrenceMapper: OccurrenceMapper,
+    private readonly userService: UserService,
+    private readonly userMapper: UserMapper,
   ) {}
 
   @Get('occurrences')
@@ -72,5 +84,55 @@ export class UsersController {
     );
 
     return this.occurrenceMapper.toPaginatedListDto(paginatedReadModel);
+  }
+
+  @Get('profile')
+  @Roles('citizen')
+  @ApiOperation({
+    summary: 'Consultar perfil do cidadão autenticado',
+    description:
+      'Retorna o identificador, nome de exibição e e-mail do cidadão autenticado, omitindo dados sensíveis como CPF e senha.',
+  })
+  @ApiOkResponse({
+    description: 'Perfil do cidadão recuperado com sucesso.',
+    type: UserProfileResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Usuário não encontrado no sistema.',
+  })
+  async getProfile(
+    @CurrentUser() user: AuthenticatedUserPayload,
+  ): Promise<UserProfileResponseDto> {
+    const profile = await this.userService.findProfileById(user.sub);
+    return this.userMapper.toProfileDto(profile);
+  }
+
+  @Patch('profile')
+  @Roles('citizen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Atualizar nome de exibição do cidadão autenticado',
+    description:
+      'Atualiza exclusivamente o nome de exibição do cidadão autenticado. O e-mail e demais dados cadastrais não podem ser alterados por esta rota.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Perfil do cidadão atualizado com sucesso.',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Dados inválidos ou tentativa de envio de campos não permitidos.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Usuário não encontrado no sistema.',
+  })
+  async updateProfile(
+    @CurrentUser() user: AuthenticatedUserPayload,
+    @Body() dto: UpdateUserProfileDto,
+  ): Promise<void> {
+    await this.userService.updateProfileName(user.sub, dto.name);
   }
 }

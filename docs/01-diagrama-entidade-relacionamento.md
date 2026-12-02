@@ -21,7 +21,7 @@ erDiagram
     USER["USER (Usuário)"] {
         uuid id PK
         string name
-        string cpf UK
+        string cpf UK "Hash HMAC-SHA256 (64 chars)"
         string email UK
         string password_hash
         uuid role_id FK

@@ -55,3 +55,5 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | Método HTTP | Path | Parâmetros | Roles | Descrição |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/users/occurrences` | Query: `PaginationQueryDto` | `citizen` | Listar ocorrências do cidadão autenticado |
+| `GET` | `/users/profile` | — | `citizen` | Consultar perfil do cidadão autenticado (nome e e-mail) |
+| `PATCH` | `/users/profile` | Body: `UpdateUserProfileDto` | `citizen` | Atualizar exclusivamente o nome de exibição do cidadão autenticado |

@@ -1,9 +1,13 @@
 import {
   ConflictException,
   Injectable,
-  InternalServerErrorException
+  InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
-import { UserEntity, type AgentWorkloadReadModel } from '../entities';
+import {
+  UserEntity,
+  type AgentWorkloadReadModel,
+} from '../entities';
 import { CryptoService } from '../infra';
 import { RolesRepository, UsersRepository } from '../repositories';
 
@@ -23,7 +27,7 @@ export class UserService {
       throw new ConflictException('E-mail já cadastrado no sistema');
     }
 
-    const existingByCpf = await this.usersRepository.findByCpf(entity.cpf);
+    const existingByCpf = await this.findByCpf(entity.cpf);
     if (existingByCpf) {
       throw new ConflictException('CPF já cadastrado no sistema');
     }
@@ -38,12 +42,13 @@ export class UserService {
       }
       role = defaultRole;
     }
-    
+
     const rawPassword = entity.password;
     const passwordHash = await this.cryptoService.hash(rawPassword);
 
     entity.role = role;
     entity.password = passwordHash;
+    entity.cpf = this.cryptoService.hashDeterministic(entity.cpf);
 
     try {
       return await this.usersRepository.create(entity);
@@ -72,8 +77,25 @@ export class UserService {
     return this.usersRepository.findByEmail(email);
   }
 
-  async findByCpf(cpf: string): Promise<UserEntity | null> {
-    return this.usersRepository.findByCpf(cpf);
+  private async findByCpf(cpf: string): Promise<UserEntity | null> {
+    const cpfHash = this.cryptoService.hashDeterministic(cpf);
+    return this.usersRepository.findByCpf(cpfHash);
+  }
+
+  async findProfileById(id: string): Promise<UserEntity> {
+    const user = await this.usersRepository.findById(id);
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado no sistema');
+    }
+
+    return user;
+  }
+
+  async updateProfileName(id: string, name: string): Promise<void> {
+    const updated = await this.usersRepository.updateName(id, name.trim());
+    if (!updated) {
+      throw new NotFoundException('Usuário não encontrado no sistema');
+    }
   }
 
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
