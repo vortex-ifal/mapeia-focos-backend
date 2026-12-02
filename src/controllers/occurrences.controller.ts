@@ -504,7 +504,7 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'Apenas ocorrências com status validado (accepted) podem ser despachadas, ou o usuário informado não possui perfil de agente.',
+      'Apenas ocorrências com status validado (accepted) podem ser despachadas, o usuário informado não possui perfil de agente, ou o agente está desativado.',
   })
   async assign(
     @CurrentUser() user: AuthenticatedUserPayload,
