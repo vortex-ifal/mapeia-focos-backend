@@ -222,6 +222,9 @@ export class OccurrenceMapper {
       media: readModel.occurrence.media.map((item) =>
         this.mediaMapper.toResponseDto(item),
       ),
+      history: readModel.history.map((item) =>
+        this.toHistoryResponseDto(item),
+      ),
     };
   }
 

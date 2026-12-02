@@ -25,7 +25,7 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/occurrences/protocol/:protocol` | Path: `protocol` (`ProtocolParamDto`) | Pública | Consultar status de ocorrência por protocolo |
 | `GET` | `/occurrences/heatmap` | — | Pública | Coordenadas para mapa de calor de risco |
 | `GET` | `/occurrences/:id/territorial-context` | Path: `id` (`UuidParamDto`), Query: `TerritorialContextQueryDto` | `manager`, `agent` | Contexto territorial de uma ocorrência |
-| `GET` | `/occurrences/:id` | Path: `id` (`UuidParamDto`) | `manager`, `agent`, `citizen` | Buscar detalhes de uma ocorrência por ID |
+| `GET` | `/occurrences/:id` | Path: `id` (`UuidParamDto`) | `manager`, `agent`, `citizen` | Buscar detalhes de uma ocorrência por ID com mídias e linha do tempo (restrito ao dono para `citizen` e ao responsável para `agent`) |
 | `POST` | `/occurrences/:id/media` | Path: `id` (`UuidParamDto`), Multipart: `files` | `citizen`, `agent` | Fazer upload de mídias para uma ocorrência |
 | `PATCH` | `/occurrences/:id/status` | Path: `id` (`UuidParamDto`), Body: `UpdateOccurrenceStatusDto` | `manager` | Atualizar status de uma ocorrência |
 | `PATCH` | `/occurrences/:id/archive` | Path: `id` (`UuidParamDto`) | `manager` | Arquivar uma ocorrência |

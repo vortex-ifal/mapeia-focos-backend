@@ -139,11 +139,14 @@ export class OccurrencesRepository {
       return null;
     }
 
-    const mediaRows = await this.db
-      .select()
-      .from(mediaTable)
-      .where(eq(mediaTable.occurrenceId, id))
-      .orderBy(asc(mediaTable.uploadedAt));
+    const [mediaRows, history] = await Promise.all([
+      this.db
+        .select()
+        .from(mediaTable)
+        .where(eq(mediaTable.occurrenceId, id))
+        .orderBy(asc(mediaTable.uploadedAt)),
+      this.findHistoryByOccurrenceId(id),
+    ]);
 
     const occurrence = this.mapper.toDomainFromPersistence({
       ...row.occurrence,
@@ -157,6 +160,7 @@ export class OccurrencesRepository {
         row.agentId && row.agentName
           ? { id: row.agentId, name: row.agentName }
           : null,
+      history,
     };
   }
 
