@@ -5,6 +5,7 @@ import {
   UserEntity,
   type AgentWorkloadReadModel,
   type PaginationReadModel,
+  type TeamMemberDetailReadModel,
   type TeamMemberReadModel,
 } from '../entities';
 import {
@@ -12,6 +13,8 @@ import {
   CreatedResponseDto,
   CreateUserDto,
   PaginationResponseDto,
+  TeamMemberAssignmentResponseDto,
+  TeamMemberDetailResponseDto,
   TeamMemberResponseDto,
   UserProfileResponseDto,
 } from '../dtos';
@@ -76,6 +79,32 @@ export class UserMapper {
       readModel.total,
       readModel.totalPages,
     );
+  }
+
+  toTeamMemberDetailDto(
+    readModel: TeamMemberDetailReadModel,
+  ): TeamMemberDetailResponseDto {
+    const dto = new TeamMemberDetailResponseDto();
+    dto.id = readModel.id;
+    dto.name = readModel.name;
+    dto.email = readModel.email;
+    dto.role = readModel.role;
+    dto.isActive = readModel.isActive;
+    dto.createdAt = readModel.createdAt;
+    dto.updatedAt = readModel.updatedAt;
+    dto.assignments = readModel.assignments.map((assignment) => {
+      const assignmentDto = new TeamMemberAssignmentResponseDto();
+      assignmentDto.occurrenceId = assignment.occurrenceId;
+      assignmentDto.protocol = assignment.protocol;
+      assignmentDto.address = assignment.address;
+      assignmentDto.priority = assignment.priority;
+      assignmentDto.statusKey = assignment.statusKey;
+      assignmentDto.statusName = assignment.statusName;
+      assignmentDto.assignedAt = assignment.assignedAt;
+      assignmentDto.notes = assignment.notes;
+      return assignmentDto;
+    });
+    return dto;
   }
 
   toPersistence(entity: UserEntity): UserInsert {

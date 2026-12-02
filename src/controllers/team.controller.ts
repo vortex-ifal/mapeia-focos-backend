@@ -1,4 +1,4 @@
-import { Controller, Get, HttpStatus, Query } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Param, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiExtraModels,
@@ -12,7 +12,9 @@ import { Roles } from '../common';
 import {
   ListTeamMembersQueryDto,
   PaginationResponseDto,
+  TeamMemberDetailResponseDto,
   TeamMemberResponseDto,
+  UuidParamDto,
 } from '../dtos';
 import type { ListTeamMembersFilters } from '../entities';
 import { UserMapper } from '../mappers';
@@ -70,5 +72,39 @@ export class TeamController {
     );
 
     return this.userMapper.toPaginatedTeamMembersDto(paginatedReadModel);
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Consultar detalhes de um profissional da equipe',
+    description:
+      'Retorna os detalhes completos de um profissional interno cadastrado (agente ou gestor, ativo ou desativado) ' +
+      'e a lista de suas atribuições atuais em andamento.',
+  })
+  @ApiOkResponse({
+    description: 'Detalhes do profissional recuperados com sucesso.',
+    type: TeamMemberDetailResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Identificador (UUID) do profissional inválido.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Usuário não autenticado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Acesso restrito a usuários com perfil de gestão.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Profissional não encontrado na equipe.',
+  })
+  async findOne(
+    @Param() params: UuidParamDto,
+  ): Promise<TeamMemberDetailResponseDto> {
+    const member = await this.userService.findTeamMemberById(params.id);
+    return this.userMapper.toTeamMemberDetailDto(member);
   }
 }

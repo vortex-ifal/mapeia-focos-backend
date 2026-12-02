@@ -11,6 +11,7 @@ import {
   type AgentWorkloadReadModel,
   type ListTeamMembersFilters,
   type PaginationReadModel,
+  type TeamMemberDetailReadModel,
   type TeamMemberReadModel,
 } from '../entities';
 import { CryptoService } from '../infra';
@@ -147,5 +148,14 @@ export class UserService {
     );
 
     return createPaginationReadModel(items, page, pageSize, total);
+  }
+
+  async findTeamMemberById(id: string): Promise<TeamMemberDetailReadModel> {
+    const member = await this.usersRepository.findTeamMemberById(id);
+    if (!member) {
+      throw new NotFoundException('Profissional não encontrado na equipe');
+    }
+
+    return member;
   }
 }

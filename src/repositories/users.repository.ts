@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import {
+  OccurrencePriority,
   OccurrenceStatusKey,
   type AgentWorkloadReadModel,
   type ListTeamMembersFilters,
+  type TeamMemberDetailReadModel,
   type TeamMemberReadModel,
   UserEntity,
 } from '../entities';
@@ -229,11 +231,83 @@ export class UsersRepository {
     };
   }
 
+  async findTeamMemberById(
+    id: string,
+  ): Promise<TeamMemberDetailReadModel | null> {
+    const [member] = await this.db
+      .select({
+        id: usersTable.id,
+        name: usersTable.name,
+        email: usersTable.email,
+        role: rolesTable.name,
+        isActive: usersTable.isActive,
+        createdAt: usersTable.createdAt,
+        updatedAt: usersTable.updatedAt,
+      })
+      .from(usersTable)
+      .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .where(
+        and(
+          eq(usersTable.id, id),
+          inArray(rolesTable.name, ['agent', 'manager']),
+        ),
+      )
+      .limit(1);
+
+    if (!member) {
+      return null;
+    }
+
+    const latestAssignments = this.buildLatestAssignmentsSubquery();
+
+    const assignments = await this.db
+      .select({
+        occurrenceId: occurrencesTable.id,
+        protocol: occurrencesTable.protocol,
+        address: occurrencesTable.address,
+        priority: occurrencesTable.priority,
+        statusKey: occurrenceStatusesTable.key,
+        statusName: occurrenceStatusesTable.name,
+        assignedAt: latestAssignments.assignedAt,
+        notes: latestAssignments.notes,
+      })
+      .from(latestAssignments)
+      .innerJoin(
+        occurrencesTable,
+        and(
+          eq(latestAssignments.occurrenceId, occurrencesTable.id),
+          eq(occurrencesTable.isActive, true),
+        ),
+      )
+      .innerJoin(
+        occurrenceStatusesTable,
+        and(
+          eq(occurrencesTable.statusId, occurrenceStatusesTable.id),
+          eq(
+            occurrenceStatusesTable.key,
+            OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
+          ),
+        ),
+      )
+      .where(eq(latestAssignments.agentId, id))
+      .orderBy(desc(latestAssignments.assignedAt), desc(occurrencesTable.id));
+
+    return {
+      ...member,
+      assignments: assignments.map((assignment) => ({
+        ...assignment,
+        priority: (assignment.priority as OccurrencePriority | null) ?? null,
+      })),
+    };
+  }
+
   private buildLatestAssignmentsSubquery() {
     return this.db
       .selectDistinctOn([assignmentsTable.occurrenceId], {
         occurrenceId: assignmentsTable.occurrenceId,
         agentId: assignmentsTable.agentId,
+        assignedAt: assignmentsTable.assignedAt,
+        notes: assignmentsTable.notes,
       })
       .from(assignmentsTable)
       .orderBy(

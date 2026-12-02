@@ -66,3 +66,4 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | Método HTTP | Path | Parâmetros | Roles | Descrição |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/team` | Query: `ListTeamMembersQueryDto` | `manager` | Listar profissionais da equipe (ativos e desativados) com paginação, busca e contagem de tarefas ativas |
+| `GET` | `/team/:id` | Param: `UuidParamDto` | `manager` | Consultar detalhes completos de um profissional da equipe e suas atribuições atuais em andamento |
