@@ -3,6 +3,7 @@ import { AgentController, OccurrencesController } from '../controllers';
 import {
   AgentDashboardMapper,
   AssignmentMapper,
+  InspectionMapper,
   MediaMapper,
   OccurrenceEventMapper,
   OccurrenceHistoryMapper,
@@ -11,24 +12,28 @@ import {
 } from '../mappers';
 import {
   AssignmentsRepository,
+  InspectionsRepository,
   MediaRepository,
   OccurrenceEventsRepository,
   OccurrencesRepository,
   OccurrenceStatusesRepository,
 } from '../repositories';
-import { MediaService, OccurrenceService } from '../services';
-import { UsersModule } from './users.module';
+import { InspectionService, MediaService, OccurrenceService } from '../services';
+import { UsersCoreModule } from './users-core.module';
 
 @Module({
-  imports: [UsersModule],
+  imports: [UsersCoreModule],
   controllers: [OccurrencesController, AgentController],
   providers: [
     OccurrenceService,
+    InspectionService,
     OccurrencesRepository,
+    InspectionsRepository,
     OccurrenceStatusesRepository,
     OccurrenceEventsRepository,
     AssignmentsRepository,
     OccurrenceMapper,
+    InspectionMapper,
     OccurrenceStatusMapper,
     OccurrenceEventMapper,
     OccurrenceHistoryMapper,
@@ -40,7 +45,10 @@ import { UsersModule } from './users.module';
   ],
   exports: [
     OccurrenceService,
+    OccurrenceMapper,
+    InspectionService,
     OccurrencesRepository,
+    InspectionsRepository,
     OccurrenceStatusesRepository,
     OccurrenceEventsRepository,
     MediaService,

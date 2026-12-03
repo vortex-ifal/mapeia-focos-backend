@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -106,10 +107,25 @@ export class OccurrenceService {
     return this.occurrencesRepository.findById(id);
   }
 
-  async findDetailsById(id: string): Promise<OccurrenceDetailReadModel> {
+  async findDetailsById(
+    id: string,
+    requester?: { userId?: string; agentId?: string },
+  ): Promise<OccurrenceDetailReadModel> {
     const detail = await this.occurrencesRepository.findDetailsById(id);
     if (!detail) {
       throw new NotFoundException('Ocorrência não encontrada no sistema');
+    }
+
+    if (requester?.userId && detail.occurrence.userId !== requester.userId) {
+      throw new ForbiddenException(
+        'Você não tem permissão para visualizar esta ocorrência',
+      );
+    }
+
+    if (requester?.agentId && detail.assignedAgent?.id !== requester.agentId) {
+      throw new ForbiddenException(
+        'Você não tem permissão para visualizar esta ocorrência',
+      );
     }
 
     if (detail.occurrence.media && detail.occurrence.media.length > 0) {

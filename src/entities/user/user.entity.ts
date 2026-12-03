@@ -6,7 +6,7 @@ export class UserEntity {
   private readonly _name: string;
   private readonly _email: string;
   private _password: string;
-  private readonly _cpf: string;
+  private _cpf: string;
   private _role?: RoleEntity;
   private readonly _isActive: boolean;
   private readonly _createdAt?: Date;
@@ -46,6 +46,10 @@ export class UserEntity {
 
   get cpf(): string {
     return this._cpf;
+  }
+
+  set cpf(cpf: string) {
+    this._cpf = cpf;
   }
 
   get role(): RoleEntity | undefined {

@@ -1,0 +1,60 @@
+# Catálogo de Rotas da API
+
+Referência dos endpoints expostos pelos controllers em `src/controllers/`, agrupados pela tag do Swagger (`@ApiTags`).
+
+- Rotas marcadas com **`Pública`** (`@Public()`) não exigem autenticação JWT.
+- As demais rotas exigem token JWT válido e autorização conforme os perfis listados em `@Roles(...)`.
+
+---
+
+## Auth
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | Body: `CreateUserDto` | Pública | Cadastrar um novo usuário |
+| `POST` | `/auth/login` | Body: `LoginRequestDto` | Pública | Autenticar usuário e emitir token JWT |
+
+---
+
+## Occurrences
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/occurrences` | Body: `CreateOccurrenceDto` | `citizen`, `agent` | Registrar uma nova ocorrência ou foco de vetor |
+| `GET` | `/occurrences` | Query: `FindAllOccurrencesQueryDto` | `manager` | Listar ocorrências com paginação e filtros |
+| `GET` | `/occurrences/protocol/:protocol` | Path: `protocol` (`ProtocolParamDto`) | Pública | Consultar status de ocorrência por protocolo |
+| `GET` | `/occurrences/heatmap` | — | Pública | Coordenadas para mapa de calor de risco |
+| `GET` | `/occurrences/:id/territorial-context` | Path: `id` (`UuidParamDto`), Query: `TerritorialContextQueryDto` | `manager`, `agent` | Contexto territorial de uma ocorrência |
+| `GET` | `/occurrences/:id` | Path: `id` (`UuidParamDto`) | `manager`, `agent`, `citizen` | Buscar detalhes de uma ocorrência por ID com mídias e linha do tempo (restrito ao dono para `citizen` e ao responsável para `agent`) |
+| `POST` | `/occurrences/:id/media` | Path: `id` (`UuidParamDto`), Multipart: `files` | `citizen`, `agent` | Fazer upload de mídias para uma ocorrência |
+| `PATCH` | `/occurrences/:id/status` | Path: `id` (`UuidParamDto`), Body: `UpdateOccurrenceStatusDto` | `manager` | Atualizar status de uma ocorrência |
+| `PATCH` | `/occurrences/:id/archive` | Path: `id` (`UuidParamDto`) | `manager` | Arquivar uma ocorrência |
+| `PATCH` | `/occurrences/:id/restore` | Path: `id` (`UuidParamDto`) | `manager` | Restaurar uma ocorrência arquivada |
+| `PATCH` | `/occurrences/:id/priority` | Path: `id` (`UuidParamDto`), Body: `UpdateOccurrencePriorityDto` | `manager` | Definir prioridade de uma ocorrência |
+| `PATCH` | `/occurrences/:id/assign` | Path: `id` (`UuidParamDto`), Body: `AssignOccurrenceDto` | `manager` | Despachar ocorrência para um agente |
+| `GET` | `/occurrences/:id/history` | Path: `id` (`UuidParamDto`) | `manager` | Consultar linha do tempo de uma ocorrência |
+| `PUT` | `/occurrences/:id/inspections/draft` | Path: `id` (`UuidParamDto`), Body: `SaveInspectionDraftDto` | `agent` | Salvar ou atualizar rascunho de vistoria |
+| `GET` | `/occurrences/:id/inspections/draft` | Path: `id` (`UuidParamDto`) | `agent` | Consultar rascunho de vistoria do agente |
+| `POST` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`), Body: `CompleteInspectionDto` | `agent` | Concluir vistoria com definição de desfecho |
+| `GET` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`) | `agent`, `manager` | Listar vistorias de uma ocorrência |
+
+---
+
+## Agents
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/agents/occurrences` | Query: `AgentWorklistQueryDto` | `agent` | Lista de trabalho do agente |
+| `GET` | `/agents/dashboard` | — | `agent` | Resumo diário do agente |
+| `GET` | `/agents` | — | `manager` | Listar agentes e suas tarefas em andamento |
+
+---
+
+## Users
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/users/occurrences` | Query: `PaginationQueryDto` | `citizen` | Listar ocorrências do cidadão autenticado |
+| `GET` | `/users/profile` | — | `citizen` | Consultar perfil do cidadão autenticado (nome e e-mail) |
+| `PATCH` | `/users/profile` | Body: `UpdateUserProfileDto` | `citizen` | Atualizar exclusivamente o nome de exibição do cidadão autenticado |
+| `PATCH` | `/users/password` | Body: `UpdateUserPasswordDto` | `citizen` | Alterar senha do cidadão autenticado |

@@ -1,25 +1,11 @@
 import { Module } from '@nestjs/common';
-import { CryptoModule } from '../infra';
-import { RoleMapper, UserMapper } from '../mappers';
-import { RolesRepository, UsersRepository } from '../repositories';
-import { UserService } from '../services';
+import { UsersController } from '../controllers';
+import { OccurrencesModule } from './occurrences.module';
+import { UsersCoreModule } from './users-core.module';
 
 @Module({
-  imports: [CryptoModule],
-  controllers: [],
-  providers: [
-    UserService,
-    UsersRepository,
-    RolesRepository,
-    UserMapper,
-    RoleMapper,
-  ],
-  exports: [
-    UserService,
-    UsersRepository,
-    RolesRepository,
-    UserMapper,
-    RoleMapper,
-  ],
+  imports: [UsersCoreModule, OccurrencesModule],
+  controllers: [UsersController],
+  exports: [UsersCoreModule],
 })
 export class UsersModule {}

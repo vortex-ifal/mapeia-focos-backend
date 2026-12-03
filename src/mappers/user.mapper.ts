@@ -9,6 +9,7 @@ import {
   AgentWorkloadResponseDto,
   CreatedResponseDto,
   CreateUserDto,
+  UserProfileResponseDto,
 } from '../dtos';
 import { UserInsert, UserSelect } from '../infra';
 
@@ -37,6 +38,14 @@ export class UserMapper {
       id: readModel.id,
       name: readModel.name,
       activeTasksCount: readModel.activeTasksCount,
+    };
+  }
+
+  toProfileDto(entity: UserEntity): UserProfileResponseDto {
+    return {
+      id: entity.id ?? '',
+      name: entity.name,
+      email: entity.email,
     };
   }
 

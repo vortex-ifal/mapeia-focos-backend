@@ -8,7 +8,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { IsCpf } from '../../common';
+import { IsCpf } from '../../../common';
 
 export class CreateUserDto {
   @ApiProperty({
