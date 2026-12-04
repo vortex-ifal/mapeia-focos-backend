@@ -18,6 +18,7 @@ import {
   TeamMemberAssignmentResponseDto,
   TeamMemberDetailResponseDto,
   TeamMemberResponseDto,
+  UpdateTeamMemberDto,
   UserProfileResponseDto,
 } from '../dtos';
 import { UserInsert, UserSelect } from '../infra';
@@ -37,6 +38,25 @@ export class UserMapper {
     }
 
     return builder.build();
+  }
+
+  toDomainFromUpdateDto(dto: UpdateTeamMemberDto): UserEntity {
+    const builder = UserBuilder.create();
+
+    if (dto.name !== undefined) {
+      builder.withName(dto.name.trim());
+    }
+    if (dto.email !== undefined) {
+      builder.withEmail(dto.email.trim().toLowerCase());
+    }
+    if (dto.password !== undefined) {
+      builder.withPassword(dto.password);
+    }
+    if (dto.role !== undefined) {
+      builder.withRole(RoleBuilder.create().withName(dto.role).build());
+    }
+
+    return builder.buildForUpdate();
   }
 
   toCreatedDto(id: string): CreatedResponseDto {

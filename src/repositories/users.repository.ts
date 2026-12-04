@@ -117,6 +117,28 @@ export class UsersRepository {
     return Boolean(updated);
   }
 
+  async update(entity: UserEntity): Promise<boolean> {
+    if (!entity.id) {
+      throw new Error('UserEntity id is required for update');
+    }
+
+    const data = this.mapper.toPersistence(entity);
+
+    const [updated] = await this.db
+      .update(usersTable)
+      .set({
+        name: data.name,
+        email: data.email,
+        passwordHash: data.passwordHash,
+        roleId: data.roleId,
+        updatedAt: new Date(),
+      })
+      .where(eq(usersTable.id, entity.id))
+      .returning({ id: usersTable.id });
+
+    return Boolean(updated);
+  }
+
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
     const latestAssignments = this.buildLatestAssignmentsSubquery();
     const activeTasksCount = count(occurrenceStatusesTable.id).mapWith(Number);

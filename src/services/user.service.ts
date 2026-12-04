@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -7,6 +8,7 @@ import {
 } from '@nestjs/common';
 import {
   createPaginationReadModel,
+  UserBuilder,
   UserEntity,
   type AgentWorkloadReadModel,
   type ListTeamMembersFilters,
@@ -158,5 +160,86 @@ export class UserService {
     }
 
     return member;
+  }
+
+  async updateTeamMember(
+    requesterId: string,
+    teamMemberId: string,
+    entity: UserEntity,
+  ): Promise<void> {
+    const existingUser = await this.usersRepository.findById(teamMemberId);
+    if (
+      !existingUser ||
+      !existingUser.role ||
+      !['agent', 'manager'].includes(existingUser.role.name)
+    ) {
+      throw new NotFoundException('Profissional não encontrado na equipe');
+    }
+
+    if (
+      entity.role?.name &&
+      teamMemberId === requesterId &&
+      entity.role.name !== existingUser.role.name
+    ) {
+      throw new ForbiddenException(
+        'Não é permitido alterar o próprio perfil de acesso',
+      );
+    }
+
+    const nextEmail = entity.email
+      ? entity.email.trim().toLowerCase()
+      : existingUser.email;
+
+    if (nextEmail !== existingUser.email) {
+      const existingByEmail = await this.usersRepository.findByEmail(nextEmail);
+      if (existingByEmail && existingByEmail.id !== teamMemberId) {
+        throw new ConflictException('E-mail já cadastrado no sistema');
+      }
+    }
+
+    let nextRole = existingUser.role;
+    if (entity.role?.name && entity.role.name !== existingUser.role.name) {
+      const resolvedRole = await this.rolesRepository.findByName(
+        entity.role.name,
+      );
+      if (!resolvedRole) {
+        throw new InternalServerErrorException(
+          `Role "${entity.role.name}" não encontrada no sistema`,
+        );
+      }
+      nextRole = resolvedRole;
+    }
+
+    const nextPasswordHash = entity.password
+      ? await this.cryptoService.hash(entity.password)
+      : existingUser.password;
+
+    const updatedUser = UserBuilder.create()
+      .withId(existingUser.id ?? teamMemberId)
+      .withName(entity.name ? entity.name.trim() : existingUser.name)
+      .withEmail(nextEmail)
+      .withPassword(nextPasswordHash)
+      .withCpf(existingUser.cpf)
+      .withRole(nextRole)
+      .withIsActive(existingUser.isActive)
+      .withCreatedAt(existingUser.createdAt)
+      .build();
+
+    try {
+      const updated = await this.usersRepository.update(updatedUser);
+      if (!updated) {
+        throw new NotFoundException('Profissional não encontrado na equipe');
+      }
+    } catch (error) {
+      const code =
+        (error as { code?: string; cause?: { code?: string } })?.code ??
+        (error as { cause?: { code?: string } })?.cause?.code;
+
+      if (code === '23505') {
+        throw new ConflictException('E-mail já cadastrado no sistema');
+      }
+
+      throw error;
+    }
   }
 }

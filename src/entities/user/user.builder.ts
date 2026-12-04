@@ -80,4 +80,8 @@ export class UserBuilder {
 
     return new UserEntity(this.props);
   }
+
+  buildForUpdate(): UserEntity {
+    return new UserEntity(this.props);
+  }
 }

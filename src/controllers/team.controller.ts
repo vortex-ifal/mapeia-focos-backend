@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -17,7 +19,8 @@ import {
   ApiTags,
   getSchemaPath,
 } from '@nestjs/swagger';
-import { Roles } from '../common';
+import { CurrentUser, Roles } from '../common';
+import type { AuthenticatedUserPayload } from '../common';
 import {
   CreatedResponseDto,
   CreateTeamMemberDto,
@@ -25,6 +28,7 @@ import {
   PaginationResponseDto,
   TeamMemberDetailResponseDto,
   TeamMemberResponseDto,
+  UpdateTeamMemberDto,
   UuidParamDto,
 } from '../dtos';
 import type { ListTeamMembersFilters } from '../entities';
@@ -154,5 +158,59 @@ export class TeamController {
     const domainEntity = this.userMapper.toDomainFromDto(dto);
     const id = await this.userService.create(domainEntity);
     return this.userMapper.toCreatedDto(id);
+  }
+
+  @Patch(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Atualizar dados cadastrais e perfil de um profissional da equipe',
+    description:
+      'Atualiza parcialmente nome, e-mail, senha e/ou perfil de acesso (agente ou gestor) de um profissional interno existente. ' +
+      'Impede que o gestor autenticado altere o próprio perfil de acesso e garante unicidade de e-mail.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Profissional atualizado com sucesso.',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Identificador (UUID) inválido, dados inválidos ou nenhum campo informado para atualização.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Usuário não autenticado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'Acesso restrito a gestores ou tentativa de alterar o próprio perfil de acesso.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Profissional não encontrado na equipe.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'E-mail já cadastrado no sistema.',
+  })
+  async update(
+    @Param() params: UuidParamDto,
+    @Body() dto: UpdateTeamMemberDto,
+    @CurrentUser() user: AuthenticatedUserPayload,
+  ): Promise<void> {
+    if (
+      dto.name === undefined &&
+      dto.email === undefined &&
+      dto.password === undefined &&
+      dto.role === undefined
+    ) {
+      throw new BadRequestException(
+        'Informe ao menos um campo para atualização',
+      );
+    }
+
+    const domainEntity = this.userMapper.toDomainFromUpdateDto(dto);
+    await this.userService.updateTeamMember(user.sub, params.id, domainEntity);
   }
 }
