@@ -73,6 +73,14 @@ export class TeamController {
     status: HttpStatus.BAD_REQUEST,
     description: 'Parâmetros de paginação ou filtro inválidos.',
   })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Usuário não autenticado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Acesso restrito a usuários com perfil de gestão.',
+  })
   async findAll(
     @Query() query: ListTeamMembersQueryDto,
   ): Promise<PaginationResponseDto<TeamMemberResponseDto>> {

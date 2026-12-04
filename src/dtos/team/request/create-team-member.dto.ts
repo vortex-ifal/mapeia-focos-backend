@@ -11,7 +11,9 @@ export class CreateTeamMemberDto extends CreateUserDto {
     example: 'agent',
     enum: TEAM_MEMBER_ROLES,
   })
-  @Transform(({ value }: { value: string }) => value?.trim().toLowerCase())
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsString({ message: 'O perfil de acesso deve ser uma string' })
   @IsNotEmpty({ message: 'O perfil de acesso é obrigatório' })
   @IsIn(TEAM_MEMBER_ROLES, {
