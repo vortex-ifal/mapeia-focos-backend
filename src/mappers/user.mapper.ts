@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  RoleBuilder,
   RoleEntity,
   UserBuilder,
   UserEntity,
@@ -11,6 +12,7 @@ import {
 import {
   AgentWorkloadResponseDto,
   CreatedResponseDto,
+  CreateTeamMemberDto,
   CreateUserDto,
   PaginationResponseDto,
   TeamMemberAssignmentResponseDto,
@@ -22,14 +24,19 @@ import { UserInsert, UserSelect } from '../infra';
 
 @Injectable()
 export class UserMapper {
-  toDomainFromDto(dto: CreateUserDto): UserEntity {
-    return UserBuilder.create()
+  toDomainFromDto(dto: CreateUserDto | CreateTeamMemberDto): UserEntity {
+    const builder = UserBuilder.create()
       .withName(dto.name.trim())
       .withEmail(dto.email.trim().toLowerCase())
       .withPassword(dto.password)
       .withCpf(dto.cpf)
-      .withIsActive(true)
-      .build();
+      .withIsActive(true);
+
+    if ('role' in dto && dto.role) {
+      builder.withRole(RoleBuilder.create().withName(dto.role).build());
+    }
+
+    return builder.build();
   }
 
   toCreatedDto(id: string): CreatedResponseDto {

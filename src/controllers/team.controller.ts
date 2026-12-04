@@ -1,4 +1,13 @@
-import { Controller, Get, HttpStatus, Param, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiExtraModels,
@@ -10,6 +19,8 @@ import {
 } from '@nestjs/swagger';
 import { Roles } from '../common';
 import {
+  CreatedResponseDto,
+  CreateTeamMemberDto,
   ListTeamMembersQueryDto,
   PaginationResponseDto,
   TeamMemberDetailResponseDto,
@@ -106,5 +117,42 @@ export class TeamController {
   ): Promise<TeamMemberDetailResponseDto> {
     const member = await this.userService.findTeamMemberById(params.id);
     return this.userMapper.toTeamMemberDetailDto(member);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Provisionar novo profissional na equipe',
+    description:
+      'Cadastra uma nova conta interna de profissional (agente ou gestor), aplicando hash na senha e no CPF, ' +
+      'e garantindo unicidade de e-mail e CPF.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Profissional cadastrado com sucesso.',
+    type: CreatedResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Dados da requisição inválidos.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Usuário não autenticado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Acesso restrito a usuários com perfil de gestão.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'E-mail ou CPF já cadastrado no sistema.',
+  })
+  async create(
+    @Body() dto: CreateTeamMemberDto,
+  ): Promise<CreatedResponseDto> {
+    const domainEntity = this.userMapper.toDomainFromDto(dto);
+    const id = await this.userService.create(domainEntity);
+    return this.userMapper.toCreatedDto(id);
   }
 }

@@ -39,14 +39,15 @@ export class UserService {
     }
 
     let role = entity.role;
-    if (!role) {
-      const defaultRole = await this.rolesRepository.findByName('citizen');
-      if (!defaultRole) {
+    if (!role?.id) {
+      const roleName = role?.name ?? 'citizen';
+      const resolvedRole = await this.rolesRepository.findByName(roleName);
+      if (!resolvedRole) {
         throw new InternalServerErrorException(
-          'Role padrão "citizen" não encontrada no sistema',
+          `Role "${roleName}" não encontrada no sistema`,
         );
       }
-      role = defaultRole;
+      role = resolvedRole;
     }
 
     const rawPassword = entity.password;
