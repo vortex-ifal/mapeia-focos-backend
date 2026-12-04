@@ -139,6 +139,19 @@ export class UsersRepository {
     return Boolean(updated);
   }
 
+  async deactivate(id: string): Promise<boolean> {
+    const [updated] = await this.db
+      .update(usersTable)
+      .set({
+        isActive: false,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(usersTable.id, id), eq(usersTable.isActive, true)))
+      .returning({ id: usersTable.id });
+
+    return Boolean(updated);
+  }
+
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
     const latestAssignments = this.buildLatestAssignmentsSubquery();
     const activeTasksCount = count(occurrenceStatusesTable.id).mapWith(Number);

@@ -213,4 +213,45 @@ export class TeamController {
     const domainEntity = this.userMapper.toDomainFromUpdateDto(dto);
     await this.userService.updateTeamMember(user.sub, params.id, domainEntity);
   }
+
+  @Patch(':id/deactivate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Desativar conta de um profissional da equipe',
+    description:
+      'Realiza a desativação lógica (isActive = false) de um profissional interno (agente ou gestor), ' +
+      'bloqueando novos logins sem excluir o registro nem desvincular o histórico operacional. ' +
+      'Impede que o gestor autenticado desative a própria conta.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Profissional desativado com sucesso.',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Identificador (UUID) do profissional inválido.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Usuário não autenticado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'Acesso restrito a gestores ou tentativa de desativar a própria conta.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Profissional não encontrado na equipe.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'Profissional já está desativado.',
+  })
+  async deactivate(
+    @Param() params: UuidParamDto,
+    @CurrentUser() user: AuthenticatedUserPayload,
+  ): Promise<void> {
+    await this.userService.deactivateTeamMember(user.sub, params.id);
+  }
 }

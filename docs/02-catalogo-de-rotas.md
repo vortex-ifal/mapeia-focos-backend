@@ -69,3 +69,4 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/team/:id` | Param: `UuidParamDto` | `manager` | Consultar detalhes completos de um profissional da equipe e suas atribuições atuais em andamento |
 | `POST` | `/team` | Body: `CreateTeamMemberDto` | `manager` | Provisionar nova conta interna de profissional da equipe (`agent` ou `manager`) |
 | `PATCH` | `/team/:id` | Param: `UuidParamDto`, Body: `UpdateTeamMemberDto` | `manager` | Atualizar dados cadastrais (`name`, `email`, `password`) e nível de acesso (`agent` ou `manager`) de um profissional da equipe |
+| `PATCH` | `/team/:id/deactivate` | Param: `UuidParamDto` | `manager` | Desativar logicamente a conta de um profissional da equipe (`isActive = false`) preservando o histórico operacional |

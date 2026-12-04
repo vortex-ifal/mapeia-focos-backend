@@ -242,4 +242,33 @@ export class UserService {
       throw error;
     }
   }
+
+  async deactivateTeamMember(
+    requesterId: string,
+    teamMemberId: string,
+  ): Promise<void> {
+    const existingUser = await this.usersRepository.findById(teamMemberId);
+    if (
+      !existingUser ||
+      !existingUser.role ||
+      !['agent', 'manager'].includes(existingUser.role.name)
+    ) {
+      throw new NotFoundException('Profissional não encontrado na equipe');
+    }
+
+    if (teamMemberId === requesterId) {
+      throw new ForbiddenException(
+        'Não é permitido desativar a própria conta',
+      );
+    }
+
+    if (!existingUser.isActive) {
+      throw new ConflictException('Profissional já está desativado');
+    }
+
+    const deactivated = await this.usersRepository.deactivate(teamMemberId);
+    if (!deactivated) {
+      throw new ConflictException('Profissional já está desativado');
+    }
+  }
 }
