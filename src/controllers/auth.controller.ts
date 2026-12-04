@@ -68,6 +68,10 @@ export class AuthController {
     status: HttpStatus.UNAUTHORIZED,
     description: 'Credenciais inválidas.',
   })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Conta de usuário desativada.',
+  })
   async login(@Body() dto: LoginRequestDto): Promise<LoginResponseDto> {
     const accessToken = await this.authService.login(dto.email, dto.password);
     return this.authMapper.toLoginResponseDto(accessToken);

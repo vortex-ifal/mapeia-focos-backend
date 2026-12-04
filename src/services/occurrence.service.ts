@@ -368,6 +368,10 @@ export class OccurrenceService {
       );
     }
 
+    if (!agent.isActive) {
+      throw new ConflictException('O agente informado está desativado');
+    }
+
     const newStatus = await this.occurrenceStatusesRepository.findByKey(
       OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
     );

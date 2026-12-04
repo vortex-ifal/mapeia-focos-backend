@@ -58,3 +58,15 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/users/profile` | — | `citizen` | Consultar perfil do cidadão autenticado (nome e e-mail) |
 | `PATCH` | `/users/profile` | Body: `UpdateUserProfileDto` | `citizen` | Atualizar exclusivamente o nome de exibição do cidadão autenticado |
 | `PATCH` | `/users/password` | Body: `UpdateUserPasswordDto` | `citizen` | Alterar senha do cidadão autenticado |
+
+---
+
+## Team
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/team` | Query: `ListTeamMembersQueryDto` | `manager` | Listar profissionais da equipe (ativos e desativados) com paginação, busca e contagem de tarefas ativas |
+| `GET` | `/team/:id` | Param: `UuidParamDto` | `manager` | Consultar detalhes completos de um profissional da equipe e suas atribuições atuais em andamento |
+| `POST` | `/team` | Body: `CreateTeamMemberDto` | `manager` | Provisionar nova conta interna de profissional da equipe (`agent` ou `manager`) |
+| `PATCH` | `/team/:id` | Param: `UuidParamDto`, Body: `UpdateTeamMemberDto` | `manager` | Atualizar dados cadastrais (`name`, `email`, `password`) e nível de acesso (`agent` ou `manager`) de um profissional da equipe |
+| `PATCH` | `/team/:id/deactivate` | Param: `UuidParamDto` | `manager` | Desativar logicamente a conta de um profissional da equipe (`isActive = false`) preservando o histórico operacional |

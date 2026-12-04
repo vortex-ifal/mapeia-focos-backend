@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CryptoService } from '../infra';
 import { UsersRepository } from '../repositories';
@@ -20,7 +24,7 @@ export class AuthService {
 
   async login(email: string, plainPassword: string): Promise<string> {
     const user = await this.usersRepository.findByEmail(email);
-    if (!user || !user.isActive) {
+    if (!user) {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
@@ -30,6 +34,10 @@ export class AuthService {
     );
     if (!isPasswordValid) {
       throw new UnauthorizedException('Credenciais inválidas');
+    }
+
+    if (!user.isActive) {
+      throw new ForbiddenException('Conta de usuário desativada');
     }
 
     const payload: JwtAuthPayload = {
