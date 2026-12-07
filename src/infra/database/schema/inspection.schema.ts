@@ -21,6 +21,7 @@ export const inspectionResultEnum = pgEnum('inspection_result', [
   'property_closed',
   'resident_refused',
   'abandoned_property',
+  'return_required',
 ]);
 
 export const inspectionsTable = pgTable('inspections', {

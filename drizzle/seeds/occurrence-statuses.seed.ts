@@ -33,6 +33,11 @@ export const SEED_OCCURRENCE_STATUSES = {
     name: 'Resolvida',
     key: 'resolved',
   },
+  PENDING_RESCHEDULING: {
+    id: '01a1478e-1c4a-759c-a100-c49c867b77d0',
+    name: 'Pendente / Reprogramação',
+    key: 'pending_rescheduling',
+  },
 } as const;
 
 export async function seedOccurrenceStatuses(

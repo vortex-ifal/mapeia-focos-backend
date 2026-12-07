@@ -9,4 +9,5 @@ export enum InspectionResult {
   PROPERTY_CLOSED = 'property_closed',
   RESIDENT_REFUSED = 'resident_refused',
   ABANDONED_PROPERTY = 'abandoned_property',
+  RETURN_REQUIRED = 'return_required',
 }

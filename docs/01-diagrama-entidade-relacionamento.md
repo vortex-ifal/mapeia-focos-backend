@@ -111,7 +111,7 @@ erDiagram
         string condition
         string actions_taken
         string notes
-        enum result "focus_eliminated | larvicide_applied | property_closed | resident_refused | abandoned_property"
+        enum result "focus_eliminated | larvicide_applied | property_closed | resident_refused | abandoned_property | return_required"
         timestamp inspected_at
     }
 
@@ -184,7 +184,7 @@ erDiagram
 | Decisão | Escolha |
 |---|---|
 | Perfis de usuário | Tabela `ROLE` relacional com `name` único (`citizen`, `agent`, `manager`), vinculada à tabela `USER` via `role_id` |
-| Status de ocorrência | Tabela `OCCURRENCE_STATUS` relacional com `key` única em inglês (`registered`, `under_review`, `rejected`, `accepted`, `forwarded_for_inspection`, `resolved`) e `name` descritivo |
+| Status de ocorrência | Tabela `OCCURRENCE_STATUS` relacional com `key` única em inglês (`registered`, `under_review`, `rejected`, `accepted`, `forwarded_for_inspection`, `resolved`, `pending_rescheduling`) e `name` descritivo |
 | Prioridade de ocorrência | Coluna `priority` na tabela `OCCURRENCE` com tipo ENUM nativo (`low`, `medium`, `high`), preenchida pelo gestor após a validação da ocorrência |
 | Código de protocolo | Coluna `protocol` única (`varchar(5)`) gerada exclusivamente pelo backend para consulta pública sem autenticação |
 | Arquivamento administrativo | Coluna nullable `archived_at` na tabela `OCCURRENCE`, separada do fluxo de status e de `is_active` |

@@ -77,4 +77,17 @@ export class InspectionEntity {
       this._result === InspectionResult.FOCUS_ELIMINATED
     );
   }
+
+  requiresRescheduling(): boolean {
+    if (this._status !== InspectionStatus.COMPLETED || !this._result) {
+      return false;
+    }
+
+    return (
+      this._result === InspectionResult.PROPERTY_CLOSED ||
+      this._result === InspectionResult.RESIDENT_REFUSED ||
+      this._result === InspectionResult.ABANDONED_PROPERTY ||
+      this._result === InspectionResult.RETURN_REQUIRED
+    );
+  }
 }

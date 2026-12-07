@@ -18,6 +18,10 @@ export const OCCURRENCE_STATUS_TRANSITIONS: Record<
   ],
   [OccurrenceStatusKey.FORWARDED_FOR_INSPECTION]: [
     OccurrenceStatusKey.RESOLVED,
+    OccurrenceStatusKey.PENDING_RESCHEDULING,
+  ],
+  [OccurrenceStatusKey.PENDING_RESCHEDULING]: [
+    OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
   ],
   [OccurrenceStatusKey.REJECTED]: [],
   [OccurrenceStatusKey.RESOLVED]: [],
@@ -27,6 +31,7 @@ export const PRIORITIZABLE_OCCURRENCE_STATUSES: readonly OccurrenceStatusKey[] =
   [
     OccurrenceStatusKey.ACCEPTED,
     OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
+    OccurrenceStatusKey.PENDING_RESCHEDULING,
   ];
 
 export function isFrozenOccurrenceStatus(

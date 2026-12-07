@@ -64,6 +64,13 @@
       "when": 1796178873202,
       "tag": "20261202023433_alter_users_cpf_length_for_encryption",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796652097518,
+      "tag": "20261207140137_add_return_required_to_inspection_result",
+      "breakpoints": true
     }
   ]
 }

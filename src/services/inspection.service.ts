@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   InspectionEntity,
+  InspectionResult,
   OccurrenceEntity,
   OccurrenceEventKey,
   OccurrenceHistoryBuilder,
@@ -115,6 +116,42 @@ export class InspectionService {
         .withEventId(inspectionEvent.id)
         .withUserId(agentId)
         .build();
+    } else if (input.requiresRescheduling()) {
+      const previousStatusId = occurrence.status?.id;
+      if (!previousStatusId) {
+        throw new InternalServerErrorException(
+          'Status atual da ocorrência não identificado no sistema',
+        );
+      }
+
+      const pendingReschedulingStatus =
+        await this.occurrenceStatusesRepository.findByKey(
+          OccurrenceStatusKey.PENDING_RESCHEDULING,
+        );
+      if (!pendingReschedulingStatus?.id) {
+        throw new InternalServerErrorException(
+          'Status "pending_rescheduling" não encontrado no sistema',
+        );
+      }
+
+      const eventKey = this.resolvePendingReschedulingEventKey(input.result);
+      const pendingEvent =
+        await this.occurrenceEventsRepository.findByKey(eventKey);
+      if (!pendingEvent?.id) {
+        throw new InternalServerErrorException(
+          `Evento "${eventKey}" não encontrado no sistema`,
+        );
+      }
+
+      statusTransition = {
+        previousStatusId,
+        newStatusId: pendingReschedulingStatus.id,
+      };
+      historyEntity = OccurrenceHistoryBuilder.create()
+        .withOccurrenceId(occurrenceId)
+        .withEventId(pendingEvent.id)
+        .withUserId(agentId)
+        .build();
     }
 
     const completed = await this.inspectionsRepository.completeWithStatusUpdate(
@@ -174,5 +211,24 @@ export class InspectionService {
     }
 
     return occurrence;
+  }
+
+  private resolvePendingReschedulingEventKey(
+    result: InspectionResult | null,
+  ): OccurrenceEventKey {
+    switch (result) {
+      case InspectionResult.PROPERTY_CLOSED:
+        return OccurrenceEventKey.INSPECTION_PROPERTY_CLOSED;
+      case InspectionResult.RESIDENT_REFUSED:
+        return OccurrenceEventKey.INSPECTION_RESIDENT_REFUSED;
+      case InspectionResult.ABANDONED_PROPERTY:
+        return OccurrenceEventKey.INSPECTION_ABANDONED_PROPERTY;
+      case InspectionResult.RETURN_REQUIRED:
+        return OccurrenceEventKey.INSPECTION_RETURN_REQUIRED;
+      default:
+        throw new InternalServerErrorException(
+          'Desfecho de pendência não mapeado para evento de histórico',
+        );
+    }
   }
 }

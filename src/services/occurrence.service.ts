@@ -390,7 +390,7 @@ export class OccurrenceService {
       )
     ) {
       throw new UnprocessableEntityException(
-        'Somente ocorrências validadas podem ser despachadas para um agente',
+        'Somente ocorrências validadas ou pendentes de reprogramação podem ser despachadas para um agente',
       );
     }
 
