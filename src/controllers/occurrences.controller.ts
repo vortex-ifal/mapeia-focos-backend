@@ -182,8 +182,8 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Coordenadas para mapa de calor de risco',
     description:
-      'Retorna todas as coordenadas de ocorrências confirmadas e ativas (status accepted ou forwarded_for_inspection) '
-      + 'com localização disponível para renderização da camada de calor no painel do gestor.',
+      'Retorna todas as coordenadas de ocorrências confirmadas e ativas (status accepted, forwarded_for_inspection ou pending_rescheduling) ' +
+      'com localização disponível para renderização da camada de calor no painel do gestor.',
   })
   @ApiOkResponse({
     description: 'Pontos do heatmap retornados com sucesso.',
@@ -447,7 +447,7 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Definir prioridade de uma ocorrência',
     description:
-      'Atualiza o nível de prioridade (low, medium, high) de uma ocorrência que já se encontra validada (status accepted).',
+      'Atualiza o nível de prioridade (low, medium, high) de uma ocorrência validada (accepted) ou pendente de reprogramação (pending_rescheduling).',
   })
   @ApiResponse({
     status: HttpStatus.NO_CONTENT,
@@ -465,7 +465,7 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'A prioridade só pode ser definida para ocorrências com status validado (accepted).',
+      'A prioridade só pode ser definida para ocorrências validadas (accepted) ou pendentes de reprogramação (pending_rescheduling).',
   })
   async updatePriority(
     @CurrentUser() user: AuthenticatedUserPayload,
@@ -486,7 +486,7 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Despachar ocorrência para um agente',
     description:
-      'Associa um agente à ocorrência validada (accepted), atualizando seu status para "forwarded_for_inspection" e registrando o despacho no histórico.',
+      'Associa um agente à ocorrência validada (accepted) ou pendente de reprogramação (pending_rescheduling), atualizando seu status para "forwarded_for_inspection" e registrando o despacho no histórico.',
   })
   @ApiResponse({
     status: HttpStatus.NO_CONTENT,
@@ -504,7 +504,7 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'Apenas ocorrências com status validado (accepted) podem ser despachadas, o usuário informado não possui perfil de agente, ou o agente está desativado.',
+      'Apenas ocorrências validadas (accepted) ou pendentes de reprogramação (pending_rescheduling) podem ser despachadas, o usuário informado não possui perfil de agente, ou o agente está desativado.',
   })
   async assign(
     @CurrentUser() user: AuthenticatedUserPayload,
@@ -644,7 +644,7 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Concluir vistoria com definição de desfecho',
     description:
-      'Finaliza a vistoria (promovendo o rascunho existente ou criando novo registro) com o desfecho informado. Apenas o desfecho "focus_eliminated" atualiza a ocorrência para "resolved" e registra o evento no histórico.',
+      'Finaliza a vistoria (promovendo o rascunho existente ou criando novo registro) com o desfecho informado. O desfecho "focus_eliminated" atualiza a ocorrência para "resolved"; os desfechos de pendência ("property_closed", "resident_refused", "abandoned_property" e "return_required") atualizam para "pending_rescheduling" e registram o motivo específico no histórico.',
   })
   @ApiResponse({
     status: HttpStatus.CREATED,

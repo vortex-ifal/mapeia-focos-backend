@@ -39,6 +39,30 @@ export const SEED_OCCURRENCE_EVENTS = {
     key: OccurrenceEventKey.INSPECTION_PERFORMED,
     description: 'Vistoria realizada pelo agente',
   },
+  INSPECTION_PROPERTY_CLOSED: {
+    id: '01a1478e-1c4a-7999-8008-d10ebf63fc08',
+    key: OccurrenceEventKey.INSPECTION_PROPERTY_CLOSED,
+    description:
+      'Vistoria pendente: imóvel fechado (aguardando reprogramação)',
+  },
+  INSPECTION_RESIDENT_REFUSED: {
+    id: '01a1478e-1c4a-7999-8009-d10ebf63fc09',
+    key: OccurrenceEventKey.INSPECTION_RESIDENT_REFUSED,
+    description:
+      'Vistoria pendente: acesso recusado pelo morador (aguardando reprogramação)',
+  },
+  INSPECTION_ABANDONED_PROPERTY: {
+    id: '01a1478e-1c4a-7999-8010-d10ebf63fc10',
+    key: OccurrenceEventKey.INSPECTION_ABANDONED_PROPERTY,
+    description:
+      'Vistoria pendente: imóvel abandonado (aguardando reprogramação)',
+  },
+  INSPECTION_RETURN_REQUIRED: {
+    id: '01a1478e-1c4a-7999-8011-d10ebf63fc11',
+    key: OccurrenceEventKey.INSPECTION_RETURN_REQUIRED,
+    description:
+      'Vistoria pendente: retorno necessário (aguardando reprogramação)',
+  },
 } as const;
 
 export async function seedOccurrenceEvents(

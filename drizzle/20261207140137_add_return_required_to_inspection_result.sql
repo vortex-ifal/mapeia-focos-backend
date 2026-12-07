@@ -1,0 +1,1 @@
+ALTER TYPE "public"."inspection_result" ADD VALUE 'return_required';

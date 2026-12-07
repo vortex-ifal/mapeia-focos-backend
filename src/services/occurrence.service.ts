@@ -215,9 +215,16 @@ export class OccurrenceService {
       throw new NotFoundException('Ocorrência não encontrada no sistema');
     }
 
-    if (occurrence.status?.key !== OccurrenceStatusKey.ACCEPTED) {
+    const prioritizableStatuses = new Set<string>([
+      OccurrenceStatusKey.ACCEPTED,
+      OccurrenceStatusKey.PENDING_RESCHEDULING,
+    ]);
+    if (
+      !occurrence.status?.key ||
+      !prioritizableStatuses.has(occurrence.status.key)
+    ) {
       throw new ConflictException(
-        'A prioridade só pode ser definida para ocorrências com status validado (accepted)',
+        'A prioridade só pode ser definida para ocorrências validadas (accepted) ou pendentes de reprogramação (pending_rescheduling)',
       );
     }
 
@@ -344,9 +351,16 @@ export class OccurrenceService {
       throw new NotFoundException('Ocorrência não encontrada no sistema');
     }
 
-    if (occurrence.status?.key !== OccurrenceStatusKey.ACCEPTED) {
+    const assignableStatuses = new Set<string>([
+      OccurrenceStatusKey.ACCEPTED,
+      OccurrenceStatusKey.PENDING_RESCHEDULING,
+    ]);
+    if (
+      !occurrence.status?.key ||
+      !assignableStatuses.has(occurrence.status.key)
+    ) {
       throw new ConflictException(
-        'Apenas ocorrências com status validado (accepted) podem ser despachadas',
+        'Apenas ocorrências validadas (accepted) ou pendentes de reprogramação (pending_rescheduling) podem ser despachadas',
       );
     }
 

@@ -545,8 +545,10 @@ export class OccurrencesRepository {
         and(
           eq(latestAssignments.agentId, agentId),
           eq(occurrencesTable.isActive, true),
-          ne(occurrenceStatusesTable.key, OccurrenceStatusKey.RESOLVED),
-          ne(occurrenceStatusesTable.key, OccurrenceStatusKey.REJECTED),
+          eq(
+            occurrenceStatusesTable.key,
+            OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
+          ),
         ),
       );
 
@@ -611,8 +613,10 @@ export class OccurrencesRepository {
         and(
           eq(latestAssignments.agentId, agentId),
           eq(occurrencesTable.isActive, true),
-          ne(occurrenceStatusesTable.key, OccurrenceStatusKey.RESOLVED),
-          ne(occurrenceStatusesTable.key, OccurrenceStatusKey.REJECTED),
+          eq(
+            occurrenceStatusesTable.key,
+            OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
+          ),
         ),
       )
       .orderBy(...orderClauses);
@@ -644,6 +648,7 @@ export class OccurrencesRepository {
           inArray(occurrenceStatusesTable.key, [
             OccurrenceStatusKey.ACCEPTED,
             OccurrenceStatusKey.FORWARDED_FOR_INSPECTION,
+            OccurrenceStatusKey.PENDING_RESCHEDULING,
           ]),
         ),
       );

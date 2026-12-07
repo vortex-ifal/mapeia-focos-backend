@@ -31,11 +31,11 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `PATCH` | `/occurrences/:id/archive` | Path: `id` (`UuidParamDto`) | `manager` | Arquivar uma ocorrência |
 | `PATCH` | `/occurrences/:id/restore` | Path: `id` (`UuidParamDto`) | `manager` | Restaurar uma ocorrência arquivada |
 | `PATCH` | `/occurrences/:id/priority` | Path: `id` (`UuidParamDto`), Body: `UpdateOccurrencePriorityDto` | `manager` | Definir prioridade de uma ocorrência |
-| `PATCH` | `/occurrences/:id/assign` | Path: `id` (`UuidParamDto`), Body: `AssignOccurrenceDto` | `manager` | Despachar ocorrência para um agente |
+| `PATCH` | `/occurrences/:id/assign` | Path: `id` (`UuidParamDto`), Body: `AssignOccurrenceDto` | `manager` | Despachar ou reatribuir ocorrência (`accepted` ou `pending_rescheduling`) para um agente |
 | `GET` | `/occurrences/:id/history` | Path: `id` (`UuidParamDto`) | `manager` | Consultar linha do tempo de uma ocorrência |
 | `PUT` | `/occurrences/:id/inspections/draft` | Path: `id` (`UuidParamDto`), Body: `SaveInspectionDraftDto` | `agent` | Salvar ou atualizar rascunho de vistoria |
 | `GET` | `/occurrences/:id/inspections/draft` | Path: `id` (`UuidParamDto`) | `agent` | Consultar rascunho de vistoria do agente |
-| `POST` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`), Body: `CompleteInspectionDto` | `agent` | Concluir vistoria com definição de desfecho |
+| `POST` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`), Body: `CompleteInspectionDto` | `agent` | Concluir vistoria com definição de desfecho (atualizando para `resolved` ou `pending_rescheduling` com evento no histórico) |
 | `GET` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`) | `agent`, `manager` | Listar vistorias de uma ocorrência |
 
 ---
