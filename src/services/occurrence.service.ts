@@ -28,6 +28,8 @@ import {
   type OccurrenceHistoryReadModel,
   type OccurrenceProtocolStatusReadModel,
   type PaginationReadModel,
+  type OperationalReportReadModel,
+  type ReportFilters,
 } from '../entities';
 import {
   AssignmentsRepository,
@@ -36,7 +38,7 @@ import {
   OccurrenceStatusesRepository,
   UsersRepository,
 } from '../repositories';
-import { TERRITORIAL_DEFAULT_LIMIT } from '../constants';
+import { MAX_REPORT_RECORDS, TERRITORIAL_DEFAULT_LIMIT } from '../constants';
 import { MediaService } from './media.service';
 
 @Injectable()
@@ -484,6 +486,28 @@ export class OccurrenceService {
     return createPaginationReadModel(items, page, pageSize, total);
   }
 
+  async getOperationalReport(
+    filters: ReportFilters,
+  ): Promise<OperationalReportReadModel> {
+    const endDate = filters.endDate ?? new Date();
+    const startDate =
+      filters.startDate ?? this.getDefaultReportStart(endDate);
+
+    const report = await this.occurrencesRepository.findOperationalReport({
+      startDate,
+      endDate,
+      statusKey: filters.statusKey,
+    });
+
+    if (report.records.length > MAX_REPORT_RECORDS) {
+      throw new UnprocessableEntityException(
+        `O relatório excede o limite de ${MAX_REPORT_RECORDS} ocorrências. Reduza o período ou refine os filtros`,
+      );
+    }
+
+    return report;
+  }
+
   async findTerritorialContext(
     id: string,
     radiusMeters: number,
@@ -544,6 +568,21 @@ export class OccurrenceService {
 
   async findHeatmapPoints(): Promise<HeatmapPointReadModel[]> {
     return this.occurrencesRepository.findHeatmapPoints();
+  }
+
+  private getDefaultReportStart(endDate: Date): Date {
+    const endUtc = new Date(
+      Date.UTC(
+        endDate.getUTCFullYear(),
+        endDate.getUTCMonth(),
+        endDate.getUTCDate(),
+      ),
+    );
+    const daysSinceMonday = (endUtc.getUTCDay() + 6) % 7;
+    const monday = new Date(
+      endUtc.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000,
+    );
+    return new Date(monday.getTime() - 35 * 24 * 60 * 60 * 1000);
   }
 
   private async generateUniqueProtocol(): Promise<string> {

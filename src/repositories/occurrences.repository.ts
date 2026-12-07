@@ -31,6 +31,8 @@ import {
   type OccurrenceDetailReadModel,
   type OccurrenceHistoryReadModel,
   type OccurrenceProtocolStatusReadModel,
+  type ReportFilters,
+  type OperationalReportReadModel,
 } from '../entities';
 import {
   assignmentsTable,
@@ -44,6 +46,7 @@ import {
   statusHistoriesTable,
   usersTable,
 } from '../infra';
+import { MAX_REPORT_RECORDS } from '../constants';
 import { OccurrenceHistoryMapper, OccurrenceMapper } from '../mappers';
 
 @Injectable()
@@ -403,6 +406,212 @@ export class OccurrencesRepository {
     });
   }
 
+  async findOperationalReport(
+    filters: ReportFilters,
+  ): Promise<OperationalReportReadModel> {
+    const endDate = filters.endDate ?? new Date();
+    const startDate = filters.startDate ?? this.getDefaultReportStart(endDate);
+
+    const startValue = startDate.toISOString().slice(0, 10);
+    const endValue = endDate.toISOString().slice(0, 10);
+    const statusValue = filters.statusKey ?? null;
+
+    interface KpiRow {
+      total_occurrences: string | number;
+      resolved_occurrences: string | number;
+      average_attendance_hours: string | number | null;
+      average_resolution_hours: string | number | null;
+    }
+    interface StatusRow {
+      key: string;
+      name: string;
+      count: string | number;
+    }
+    interface WeekRow {
+      week_start: Date;
+      count: string | number;
+    }
+    interface RecordRow {
+      protocol: string;
+      status_key: string;
+      status_name: string;
+      priority: string | null;
+      created_at: Date;
+      resolved_at: Date | null;
+    }
+
+    const [kpiRows, statusRows, weekRows, recordRows] = await Promise.all([
+      this.db.execute(sql`
+        SELECT
+          COUNT(*)::int AS total_occurrences,
+          COUNT(*) FILTER (
+            WHERE os.key = 'resolved'
+          )::int AS resolved_occurrences,
+          ROUND(AVG(
+            EXTRACT(EPOCH FROM (first_assignment.assigned_at - o.created_at)) / 3600.0
+          )::numeric, 1) AS average_attendance_hours,
+          ROUND(AVG(
+            EXTRACT(EPOCH FROM (first_resolution.changed_at - o.created_at)) / 3600.0
+          )::numeric, 1) AS average_resolution_hours
+        FROM occurrences o
+        INNER JOIN occurrence_statuses os ON os.id = o.status_id
+        LEFT JOIN LATERAL (
+          SELECT MIN(a.assigned_at) AS assigned_at
+          FROM assignments a
+          WHERE a.occurrence_id = o.id
+        ) first_assignment ON true
+        LEFT JOIN LATERAL (
+          SELECT MIN(sh.changed_at) AS changed_at
+          FROM status_histories sh
+          INNER JOIN occurrence_statuses resolved_status
+            ON resolved_status.id = sh.new_status_id
+          WHERE sh.occurrence_id = o.id
+            AND resolved_status.key = 'resolved'
+        ) first_resolution ON true
+        WHERE o.is_active = true
+          AND o.archived_at IS NULL
+          AND os.key <> 'rejected'
+          AND o.created_at >= ${startValue}::timestamp
+          AND o.created_at < ${endValue}::timestamp + interval '1 day'
+          AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
+      `) as unknown as Promise<KpiRow[]>,
+      this.db.execute(sql`
+        SELECT os.key, os.name,
+          COUNT(o.id)::int AS count
+        FROM occurrence_statuses os
+        LEFT JOIN occurrences o
+          ON o.status_id = os.id
+          AND o.is_active = true
+          AND o.archived_at IS NULL
+          AND o.created_at >= ${startValue}::timestamp
+          AND o.created_at < ${endValue}::timestamp + interval '1 day'
+          AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
+        WHERE os.key IN (
+          'registered',
+          'under_review',
+          'accepted',
+          'forwarded_for_inspection',
+          'resolved'
+        )
+        GROUP BY os.key, os.name
+        ORDER BY os.key
+      `) as unknown as Promise<StatusRow[]>,
+      this.db.execute(sql`
+        SELECT bucket.week_start,
+          COUNT(o.id)::int AS count
+        FROM generate_series(
+          date_trunc('week', ${endValue}::timestamp) - interval '35 days',
+          date_trunc('week', ${endValue}::timestamp),
+          interval '7 days'
+        ) AS bucket(week_start)
+        LEFT JOIN occurrences o
+          ON o.created_at >= bucket.week_start
+          AND o.created_at < bucket.week_start + interval '7 days'
+          AND o.is_active = true
+          AND o.archived_at IS NULL
+          AND o.created_at >= ${startValue}::timestamp
+          AND o.created_at < ${endValue}::timestamp + interval '1 day'
+          AND EXISTS (
+            SELECT 1
+            FROM occurrence_statuses current_status
+            WHERE current_status.id = o.status_id
+              AND current_status.key <> 'rejected'
+              AND (${statusValue}::text IS NULL OR current_status.key = ${statusValue}::text)
+          )
+        GROUP BY bucket.week_start
+        ORDER BY bucket.week_start
+      `) as unknown as Promise<WeekRow[]>,
+      this.db.execute(sql`
+        SELECT o.protocol,
+          os.key AS status_key,
+          os.name AS status_name,
+          o.priority,
+          o.created_at,
+          first_resolution.changed_at AS resolved_at
+        FROM occurrences o
+        INNER JOIN occurrence_statuses os ON os.id = o.status_id
+        LEFT JOIN LATERAL (
+          SELECT MIN(sh.changed_at) AS changed_at
+          FROM status_histories sh
+          INNER JOIN occurrence_statuses resolved_status
+            ON resolved_status.id = sh.new_status_id
+          WHERE sh.occurrence_id = o.id
+            AND resolved_status.key = 'resolved'
+        ) first_resolution ON true
+        WHERE o.is_active = true
+          AND o.archived_at IS NULL
+          AND os.key <> 'rejected'
+          AND o.created_at >= ${startValue}::timestamp
+          AND o.created_at < ${endValue}::timestamp + interval '1 day'
+          AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
+        ORDER BY o.created_at DESC, o.id ASC
+        LIMIT ${MAX_REPORT_RECORDS + 1}
+      `) as unknown as Promise<RecordRow[]>,
+    ]);
+
+    const kpi = kpiRows[0];
+    const total = kpi ? Number(kpi.total_occurrences) : 0;
+    const resolved = kpi ? Number(kpi.resolved_occurrences) : 0;
+    const statusDistribution =
+      total === 0
+        ? []
+        : statusRows.map((row) => ({
+            key: row.key,
+            name: row.name,
+            count: Number(row.count),
+          }));
+
+    const weekCounts = new Map(
+      weekRows.map((row) => [
+        new Date(row.week_start).toISOString().slice(0, 10),
+        Number(row.count),
+      ]),
+    );
+    const weeklyEvolution =
+      total === 0
+        ? []
+        : weekRows.map((row, index) => {
+            const weekStart = new Date(row.week_start);
+            const weekEnd = new Date(
+              weekStart.getTime() + 6 * 24 * 60 * 60 * 1000,
+            );
+            const key = `S${index + 1}`;
+            const label = `${weekStart.toISOString().slice(0, 10)} a ${weekEnd.toISOString().slice(0, 10)}`;
+            return {
+              key,
+              label,
+              count: weekCounts.get(weekStart.toISOString().slice(0, 10)) ?? 0,
+            };
+          });
+
+    return {
+      kpis: {
+        totalOccurrences: total,
+        resolutionRate:
+          total === 0 ? 0 : Number(((resolved / total) * 100).toFixed(1)),
+        averageAttendanceHours:
+          kpi?.average_attendance_hours == null
+            ? null
+            : Number(Number(kpi.average_attendance_hours).toFixed(1)),
+        averageResolutionHours:
+          kpi?.average_resolution_hours == null
+            ? null
+            : Number(Number(kpi.average_resolution_hours).toFixed(1)),
+      },
+      statusDistribution,
+      weeklyEvolution,
+      regionalDistribution: [],
+      records: recordRows.map((row) => ({
+        protocol: row.protocol,
+        statusKey: row.status_key,
+        statusName: row.status_name,
+        priority: row.priority,
+        createdAt: new Date(row.created_at),
+        resolvedAt: row.resolved_at ? new Date(row.resolved_at) : null,
+      })),
+    };
+  }
+
   async findAll(
     page: number,
     pageSize: number,
@@ -682,6 +891,21 @@ export class OccurrencesRepository {
         latitude: r.latitude as number,
         longitude: r.longitude as number,
       }));
+  }
+
+  private getDefaultReportStart(endDate: Date): Date {
+    const endUtc = new Date(
+      Date.UTC(
+        endDate.getUTCFullYear(),
+        endDate.getUTCMonth(),
+        endDate.getUTCDate(),
+      ),
+    );
+    const daysSinceMonday = (endUtc.getUTCDay() + 6) % 7;
+    const monday = new Date(
+      endUtc.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000,
+    );
+    return new Date(monday.getTime() - 35 * 24 * 60 * 60 * 1000);
   }
 
   private getLatestAssignmentsSubquery() {
