@@ -520,9 +520,9 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     description:
-      'A ocorrência deve estar validada, ter prioridade definida e não pode estar congelada.',
-      'Apenas ocorrências com status validado (accepted) podem ser despachadas, o usuário informado não possui perfil de agente, ou o agente está desativado.',
-
+      'A ocorrência deve estar validada, ter prioridade definida e não pode estar congelada. '
+    + 'Apenas ocorrências com status validado (accepted) podem ser despachadas, '
+    + 'o usuário informado não possui perfil de agente, ou o agente está desativado.',
   })
   async assign(
     @CurrentUser() user: AuthenticatedUserPayload,
