@@ -344,7 +344,7 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Atualizar status de uma ocorrência',
     description:
-      'Atualiza o status de uma ocorrência ativa para qualquer status válido no sistema.',
+      'Atualiza o status de uma ocorrência ativa conforme as transições permitidas pelo fluxo.',
   })
   @ApiResponse({
     status: HttpStatus.NO_CONTENT,
@@ -361,7 +361,13 @@ export class OccurrencesController {
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'A ocorrência já se encontra com o status informado.',
+    description:
+      'A ocorrência já se encontra com o status informado ou mudou durante a atualização.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description:
+      'A ocorrência está congelada ou a transição de status não é permitida.',
   })
   async updateStatus(
     @CurrentUser() user: AuthenticatedUserPayload,
@@ -465,7 +471,12 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'A prioridade só pode ser definida para ocorrências validadas (accepted) ou pendentes de reprogramação (pending_rescheduling).',
+      'O status da ocorrência mudou durante a atualização da prioridade.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description:
+      'A ocorrência precisa estar validada, em vistoria ou pendente de reprogramação, e não pode estar congelada.',
   })
   async updatePriority(
     @CurrentUser() user: AuthenticatedUserPayload,
@@ -486,7 +497,7 @@ export class OccurrencesController {
   @ApiOperation({
     summary: 'Despachar ocorrência para um agente',
     description:
-      'Associa um agente à ocorrência validada (accepted) ou pendente de reprogramação (pending_rescheduling), atualizando seu status para "forwarded_for_inspection" e registrando o despacho no histórico.',
+      'Associa um agente a uma ocorrência validada (accepted) ou pendente de reprogramação (pending_rescheduling) com prioridade definida, atualiza seu status para "forwarded_for_inspection" e registra o despacho no histórico.',
   })
   @ApiResponse({
     status: HttpStatus.NO_CONTENT,
@@ -504,7 +515,12 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'Apenas ocorrências validadas (accepted) ou pendentes de reprogramação (pending_rescheduling) podem ser despachadas, o usuário informado não possui perfil de agente, ou o agente está desativado.',
+      'A ocorrência mudou durante a atribuição, o usuário informado não possui perfil de agente ou o agente está desativado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description:
+      'A ocorrência deve estar validada (accepted) ou pendente de reprogramação (pending_rescheduling), ter prioridade definida e não pode estar congelada.',
   })
   async assign(
     @CurrentUser() user: AuthenticatedUserPayload,
