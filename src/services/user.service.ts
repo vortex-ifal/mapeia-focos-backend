@@ -1,13 +1,20 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  createPaginationReadModel,
+  UserBuilder,
   UserEntity,
   type AgentWorkloadReadModel,
+  type ListTeamMembersFilters,
+  type PaginationReadModel,
+  type TeamMemberDetailReadModel,
+  type TeamMemberReadModel,
 } from '../entities';
 import { CryptoService } from '../infra';
 import { RolesRepository, UsersRepository } from '../repositories';
@@ -34,14 +41,15 @@ export class UserService {
     }
 
     let role = entity.role;
-    if (!role) {
-      const defaultRole = await this.rolesRepository.findByName('citizen');
-      if (!defaultRole) {
+    if (!role?.id) {
+      const roleName = role?.name ?? 'citizen';
+      const resolvedRole = await this.rolesRepository.findByName(roleName);
+      if (!resolvedRole) {
         throw new InternalServerErrorException(
-          'Role padrão "citizen" não encontrada no sistema',
+          `Role "${roleName}" não encontrada no sistema`,
         );
       }
-      role = defaultRole;
+      role = resolvedRole;
     }
 
     const rawPassword = entity.password;
@@ -129,5 +137,138 @@ export class UserService {
 
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
     return this.usersRepository.findAgentsWithActiveTasks();
+  }
+
+  async findTeamMembers(
+    page: number,
+    pageSize: number,
+    filters?: ListTeamMembersFilters,
+  ): Promise<PaginationReadModel<TeamMemberReadModel>> {
+    const { items, total } = await this.usersRepository.findTeamMembers(
+      page,
+      pageSize,
+      filters,
+    );
+
+    return createPaginationReadModel(items, page, pageSize, total);
+  }
+
+  async findTeamMemberById(id: string): Promise<TeamMemberDetailReadModel> {
+    const member = await this.usersRepository.findTeamMemberById(id);
+    if (!member) {
+      throw new NotFoundException('Profissional não encontrado na equipe');
+    }
+
+    return member;
+  }
+
+  async updateTeamMember(
+    requesterId: string,
+    teamMemberId: string,
+    entity: UserEntity,
+  ): Promise<void> {
+    const existingUser = await this.usersRepository.findById(teamMemberId);
+    if (
+      !existingUser ||
+      !existingUser.role ||
+      !['agent', 'manager'].includes(existingUser.role.name)
+    ) {
+      throw new NotFoundException('Profissional não encontrado na equipe');
+    }
+
+    if (
+      entity.role?.name &&
+      teamMemberId === requesterId &&
+      entity.role.name !== existingUser.role.name
+    ) {
+      throw new ForbiddenException(
+        'Não é permitido alterar o próprio perfil de acesso',
+      );
+    }
+
+    const nextEmail = entity.email
+      ? entity.email.trim().toLowerCase()
+      : existingUser.email;
+
+    if (nextEmail !== existingUser.email) {
+      const existingByEmail = await this.usersRepository.findByEmail(nextEmail);
+      if (existingByEmail && existingByEmail.id !== teamMemberId) {
+        throw new ConflictException('E-mail já cadastrado no sistema');
+      }
+    }
+
+    let nextRole = existingUser.role;
+    if (entity.role?.name && entity.role.name !== existingUser.role.name) {
+      const resolvedRole = await this.rolesRepository.findByName(
+        entity.role.name,
+      );
+      if (!resolvedRole) {
+        throw new InternalServerErrorException(
+          `Role "${entity.role.name}" não encontrada no sistema`,
+        );
+      }
+      nextRole = resolvedRole;
+    }
+
+    const nextPasswordHash = entity.password
+      ? await this.cryptoService.hash(entity.password)
+      : existingUser.password;
+
+    const updatedUser = UserBuilder.create()
+      .withId(existingUser.id ?? teamMemberId)
+      .withName(entity.name ? entity.name.trim() : existingUser.name)
+      .withEmail(nextEmail)
+      .withPassword(nextPasswordHash)
+      .withCpf(existingUser.cpf)
+      .withRole(nextRole)
+      .withIsActive(existingUser.isActive)
+      .withCreatedAt(existingUser.createdAt)
+      .build();
+
+    try {
+      const updated = await this.usersRepository.update(updatedUser);
+      if (!updated) {
+        throw new NotFoundException('Profissional não encontrado na equipe');
+      }
+    } catch (error) {
+      const code =
+        (error as { code?: string; cause?: { code?: string } })?.code ??
+        (error as { cause?: { code?: string } })?.cause?.code;
+
+      if (code === '23505') {
+        throw new ConflictException('E-mail já cadastrado no sistema');
+      }
+
+      throw error;
+    }
+  }
+
+  async deactivateTeamMember(
+    requesterId: string,
+    teamMemberId: string,
+  ): Promise<void> {
+    const existingUser = await this.usersRepository.findById(teamMemberId);
+    if (
+      !existingUser ||
+      !existingUser.role ||
+      !['agent', 'manager'].includes(existingUser.role.name)
+    ) {
+      throw new NotFoundException('Profissional não encontrado na equipe');
+    }
+
+    if (teamMemberId === requesterId) {
+      throw new ForbiddenException(
+        'Não é permitido desativar a própria conta',
+      );
+    }
+
+    if (!existingUser.isActive) {
+      throw new ConflictException('Profissional já está desativado');
+    }
+
+    const deactivated = await this.usersRepository.deactivate(teamMemberId);
+    if (!deactivated) {
+      throw new ConflictException('Profissional já está desativado');
+    }
   }
 }
