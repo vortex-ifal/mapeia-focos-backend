@@ -1,5 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, Matches } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { OccurrenceStatusKey } from '../../../entities';
 
 export class ReportQueryDto {
@@ -32,4 +38,17 @@ export class ReportQueryDto {
     message: 'A chave de status informada é inválida',
   })
   status?: OccurrenceStatusKey;
+
+  @ApiPropertyOptional({
+    description:
+      'Filtrar por texto parcial no endereço da ocorrência; não representa uma região estruturada',
+    example: 'Centro',
+    maxLength: 100,
+  })
+  @IsOptional()
+  @IsString({ message: 'A região deve ser um texto válido' })
+  @MaxLength(100, {
+    message: 'A região deve ter no máximo 100 caracteres',
+  })
+  region?: string;
 }

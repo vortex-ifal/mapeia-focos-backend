@@ -15,21 +15,24 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentUser, Roles } from '../common';
-import type { AuthenticatedUserPayload } from '../common';
-import { ExportReportDto, ReportFormat, ReportQueryDto, ReportResponseDto } from '../dtos';
-import { ReportGeneratorService } from '../infra';
+import { Roles } from '../common';
+import {
+  ExportReportDto,
+  ReportIndicatorsResponseDto,
+  ReportPreviewResponseDto,
+  ReportQueryDto,
+} from '../dtos';
+import type { ReportFilters } from '../entities';
 import { ReportMapper } from '../mappers';
-import { OccurrenceService } from '../services';
+import { ReportService } from '../services';
 
 @ApiTags('Reports')
 @ApiBearerAuth()
 @Controller()
 export class ReportsController {
   constructor(
-    private readonly occurrenceService: OccurrenceService,
+    private readonly reportService: ReportService,
     private readonly reportMapper: ReportMapper,
-    private readonly reportGenerator: ReportGeneratorService,
   ) {}
 
   @Get('indicators')
@@ -38,19 +41,16 @@ export class ReportsController {
     summary: 'Consultar indicadores operacionais',
     description: 'Retorna KPIs, distribuição por status e evolução semanal do recorte solicitado.',
   })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Indicadores recuperados com sucesso.', type: ReportResponseDto })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Indicadores recuperados com sucesso.', type: ReportIndicatorsResponseDto })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Filtros de período ou status inválidos.' })
-  @ApiResponse({ status: HttpStatus.UNPROCESSABLE_ENTITY, description: 'O relatório excede o limite de ocorrências permitido.' })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Token de autenticação não informado ou inválido.' })
   @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Usuário autenticado não possui perfil de gestor.' })
   async indicators(
-    @CurrentUser() _user: AuthenticatedUserPayload,
     @Query() query: ReportQueryDto,
-  ): Promise<ReportResponseDto> {
+  ): Promise<ReportIndicatorsResponseDto> {
     const filters = this.createFilters(query);
-    const readModel =
-      await this.occurrenceService.getOperationalReport(filters);
-    return this.reportMapper.toDto(readModel);
+    const readModel = await this.reportService.getIndicators(filters);
+    return this.reportMapper.toIndicatorsDto(readModel);
   }
 
   @Post('reports/preview')
@@ -59,20 +59,15 @@ export class ReportsController {
   @ApiOperation({
     summary: 'Pré-visualizar um relatório operacional',
   })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Prévia gerada com sucesso.', type: ReportResponseDto })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Prévia gerada com sucesso.', type: ReportPreviewResponseDto })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Filtros de período ou status inválidos.' })
-  @ApiResponse({ status: HttpStatus.UNPROCESSABLE_ENTITY, description: 'O relatório excede o limite de ocorrências permitido.' })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Token de autenticação não informado ou inválido.' })
   @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Usuário autenticado não possui perfil de gestor.' })
   async preview(
-    @CurrentUser() _user: AuthenticatedUserPayload,
     @Body() dto: ReportQueryDto,
-  ): Promise<ReportResponseDto> {
-    const readModel =
-      await this.occurrenceService.getOperationalReport(
-        this.createFilters(dto),
-      );
-    return this.reportMapper.toDto(readModel);
+  ): Promise<ReportPreviewResponseDto> {
+    const readModel = await this.reportService.getPreview(this.createFilters(dto));
+    return this.reportMapper.toPreviewDto(readModel);
   }
 
   @Post('reports/export')
@@ -87,34 +82,19 @@ export class ReportsController {
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Token de autenticação não informado ou inválido.' })
   @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Usuário autenticado não possui perfil de gestor.' })
   async export(
-    @CurrentUser() _user: AuthenticatedUserPayload,
     @Body() dto: ExportReportDto,
   ): Promise<StreamableFile> {
-    const readModel =
-      await this.occurrenceService.getOperationalReport(
-        this.createFilters(dto),
-      );
-
-    if (dto.format === ReportFormat.CSV) {
-      const buffer = this.reportGenerator.generateCsv(readModel);
-      return new StreamableFile(buffer, {
-        type: 'text/csv; charset=utf-8',
-        disposition: 'attachment; filename="relatorio-mapeia-focos.csv"',
-      });
-    }
-
-    const buffer = await this.reportGenerator.generatePdf(readModel);
-    return new StreamableFile(buffer, {
-      type: 'application/pdf',
-      disposition: 'attachment; filename="relatorio-mapeia-focos.pdf"',
+    const file = await this.reportService.generateExport(
+      this.createFilters(dto),
+      dto.format,
+    );
+    return new StreamableFile(file.content, {
+      type: file.contentType,
+      disposition: `attachment; filename="${file.filename}"`,
     });
   }
 
-  private createFilters(dto: ReportQueryDto): {
-    startDate?: Date;
-    endDate?: Date;
-    statusKey?: ReportQueryDto['status'];
-  } {
+  private createFilters(dto: ReportQueryDto): ReportFilters {
     const startDate = dto.startDate
       ? this.parseDateOnly(dto.startDate, 'A data inicial')
       : undefined;
@@ -132,6 +112,7 @@ export class ReportsController {
       startDate,
       endDate,
       statusKey: dto.status,
+      region: dto.region,
     };
   }
 

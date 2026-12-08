@@ -4,6 +4,16 @@ import type { OperationalReportReadModel } from '../../entities';
 
 @Injectable()
 export class ReportGeneratorService {
+  private readonly dateFormatter = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+
   generateCsv(readModel: OperationalReportReadModel): Buffer {
     const rows: Array<Array<string | number | null>> = [
       ['Resumo', ''],
@@ -62,50 +72,61 @@ export class ReportGeneratorService {
       document.on('end', () => resolve(Buffer.concat(chunks)));
       document.on('error', reject);
 
-      document.fontSize(18).text('Relatório operacional - Mapeia Focos');
-      document.moveDown();
-      document.fontSize(12).text(
-        `Total de ocorrências: ${readModel.kpis.totalOccurrences}`,
-      );
-      document.text(
-        `Taxa de resolução: ${readModel.kpis.resolutionRate}%`,
-      );
-      document.text(
-        `Tempo médio de atendimento: ${readModel.kpis.averageAttendanceHours ?? 'Não disponível'} horas`,
-      );
-      document.text(
-        `Tempo médio de resolução: ${readModel.kpis.averageResolutionHours ?? 'Não disponível'} horas`,
-      );
-
-      document.moveDown().fontSize(14).text('Distribuição por status');
-      document.fontSize(11);
-      for (const item of readModel.statusDistribution) {
-        document.text(`${item.name}: ${item.count}`);
-      }
-
-      document.moveDown().fontSize(14).text('Evolução semanal');
-      document.fontSize(11);
-      for (const item of readModel.weeklyEvolution) {
-        document.text(`${item.label}: ${item.count}`);
-      }
-
-      document.moveDown().fontSize(14).text('Ocorrências');
-      document.fontSize(9);
-      for (const item of readModel.records) {
-        document.text(
-          `${item.protocol} | ${item.statusName} | ${item.priority ?? 'Sem prioridade'} | ${item.createdAt.toISOString()} | ${item.resolvedAt?.toISOString() ?? 'Não resolvida'}`,
+      const writeDocument = async (): Promise<void> => {
+        document.fontSize(18).text('Relatório operacional - Mapeia Focos');
+        document.moveDown();
+        document.fontSize(12).text(
+          `Total de ocorrências: ${readModel.kpis.totalOccurrences}`,
         );
-      }
+        document.text(
+          `Taxa de resolução: ${readModel.kpis.resolutionRate}%`,
+        );
+        document.text(
+          `Tempo médio de atendimento: ${readModel.kpis.averageAttendanceHours ?? 'Não disponível'} horas`,
+        );
+        document.text(
+          `Tempo médio de resolução: ${readModel.kpis.averageResolutionHours ?? 'Não disponível'} horas`,
+        );
 
-      document.end();
+        document.moveDown().fontSize(14).text('Distribuição por status');
+        document.fontSize(11);
+        for (const item of readModel.statusDistribution) {
+          document.text(`${item.name}: ${item.count}`);
+        }
+
+        document.moveDown().fontSize(14).text('Evolução semanal');
+        document.fontSize(11);
+        for (const item of readModel.weeklyEvolution) {
+          document.text(`${item.label}: ${item.count}`);
+        }
+
+        document.moveDown().fontSize(14).text('Ocorrências');
+        document.fontSize(9);
+        for (const [index, item] of readModel.records.entries()) {
+          document.text(
+            `${item.protocol} | ${item.statusName} | ${item.priority ?? 'Sem prioridade'} | ${this.formatDate(item.createdAt)} | ${item.resolvedAt ? this.formatDate(item.resolvedAt) : 'Não resolvida'}`,
+          );
+          if ((index + 1) % 200 === 0) {
+            await new Promise<void>((resume) => setImmediate(resume));
+          }
+        }
+
+        document.end();
+      };
+
+      void writeDocument().catch(reject);
     });
   }
 
   private escapeCsv(value: string): string {
     let safe = value;
-    if (/^[=+\-@]/.test(safe)) {
+    if (/^[\t\r\n ]*[=+\-@]/.test(safe) || /^[\t\r\n]/.test(safe)) {
       safe = `'${safe}`;
     }
     return `"${safe.replace(/"/g, '""')}"`;
+  }
+
+  private formatDate(value: Date): string {
+    return this.dateFormatter.format(value);
   }
 }

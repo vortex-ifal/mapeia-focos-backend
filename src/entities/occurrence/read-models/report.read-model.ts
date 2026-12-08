@@ -26,10 +26,19 @@ export interface ReportRecordReadModel {
   resolvedAt: Date | null;
 }
 
-export interface OperationalReportReadModel {
+export interface OperationalIndicatorsReadModel {
   kpis: ReportKpisReadModel;
   statusDistribution: ReportStatusDistributionReadModel[];
   weeklyEvolution: ReportWeeklyEvolutionReadModel[];
   regionalDistribution: never[];
+}
+
+export interface ReportPreviewReadModel {
+  kpis: ReportKpisReadModel;
+  statusDistribution: ReportStatusDistributionReadModel[];
+}
+
+export interface OperationalReportReadModel
+  extends OperationalIndicatorsReadModel {
   records: ReportRecordReadModel[];
 }

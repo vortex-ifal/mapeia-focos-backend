@@ -44,15 +44,38 @@ export class ReportRecordDto {
   resolvedAt!: Date | null;
 }
 
-export class ReportResponseDto {
+export class ReportRegionalDistributionDto {
+  @ApiProperty({ description: 'Identificador territorial', example: 'centro' })
+  key!: string;
+  @ApiProperty({ description: 'Nome da região', example: 'Centro' })
+  name!: string;
+  @ApiProperty({ description: 'Quantidade de ocorrências', example: 12 })
+  count!: number;
+}
+
+export class ReportIndicatorsResponseDto {
   @ApiProperty({ type: ReportKpisResponseDto })
   kpis!: ReportKpisResponseDto;
   @ApiProperty({ type: [ReportStatusDistributionDto] })
   statusDistribution!: ReportStatusDistributionDto[];
   @ApiProperty({ type: [ReportWeeklyEvolutionDto] })
   weeklyEvolution!: ReportWeeklyEvolutionDto[];
-  @ApiProperty({ type: 'array', description: 'Distribuição territorial indisponível: não existe região/bairro estruturado no banco' })
-  regionalDistribution!: never[];
+  @ApiProperty({
+    type: [ReportRegionalDistributionDto],
+    description:
+      'Distribuição territorial indisponível: não existe região/bairro estruturado no banco',
+  })
+  regionalDistribution!: ReportRegionalDistributionDto[];
+}
+
+export class ReportPreviewResponseDto {
+  @ApiProperty({ type: ReportKpisResponseDto })
+  kpis!: ReportKpisResponseDto;
+  @ApiProperty({ type: [ReportStatusDistributionDto] })
+  statusDistribution!: ReportStatusDistributionDto[];
+}
+
+export class ReportResponseDto extends ReportIndicatorsResponseDto {
   @ApiProperty({ type: [ReportRecordDto] })
   records!: ReportRecordDto[];
 }

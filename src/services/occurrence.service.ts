@@ -29,7 +29,10 @@ import {
   type OccurrenceProtocolStatusReadModel,
   type PaginationReadModel,
   type OperationalReportReadModel,
+  type OperationalIndicatorsReadModel,
+  type ReportPreviewReadModel,
   type ReportFilters,
+  type ResolvedReportFilters,
 } from '../entities';
 import {
   AssignmentsRepository,
@@ -486,26 +489,48 @@ export class OccurrenceService {
     return createPaginationReadModel(items, page, pageSize, total);
   }
 
+  async getOperationalIndicators(
+    filters: ReportFilters,
+  ): Promise<OperationalIndicatorsReadModel> {
+    return this.occurrencesRepository.findOperationalIndicators(
+      this.normalizeReportFilters(filters),
+    );
+  }
+
+  async getReportPreview(
+    filters: ReportFilters,
+  ): Promise<ReportPreviewReadModel> {
+    const { kpis, statusDistribution } =
+      await this.getOperationalIndicators(filters);
+    return { kpis, statusDistribution };
+  }
+
   async getOperationalReport(
     filters: ReportFilters,
   ): Promise<OperationalReportReadModel> {
-    const endDate = filters.endDate ?? new Date();
-    const startDate =
-      filters.startDate ?? this.getDefaultReportStart(endDate);
+    const normalizedFilters = this.normalizeReportFilters(filters);
+    const indicators =
+      await this.occurrencesRepository.findOperationalIndicators(
+        normalizedFilters,
+      );
 
-    const report = await this.occurrencesRepository.findOperationalReport({
-      startDate,
-      endDate,
-      statusKey: filters.statusKey,
-    });
-
-    if (report.records.length > MAX_REPORT_RECORDS) {
+    if (indicators.kpis.totalOccurrences > MAX_REPORT_RECORDS) {
       throw new UnprocessableEntityException(
         `O relatório excede o limite de ${MAX_REPORT_RECORDS} ocorrências. Reduza o período ou refine os filtros`,
       );
     }
 
-    return report;
+    const records =
+      await this.occurrencesRepository.findOperationalReportRecords(
+        normalizedFilters,
+      );
+    if (records.length > MAX_REPORT_RECORDS) {
+      throw new UnprocessableEntityException(
+        `O relatório excede o limite de ${MAX_REPORT_RECORDS} ocorrências. Reduza o período ou refine os filtros`,
+      );
+    }
+
+    return { ...indicators, records };
   }
 
   async findTerritorialContext(
@@ -568,6 +593,45 @@ export class OccurrenceService {
 
   async findHeatmapPoints(): Promise<HeatmapPointReadModel[]> {
     return this.occurrencesRepository.findHeatmapPoints();
+  }
+
+  private normalizeReportFilters(
+    filters: ReportFilters,
+  ): ResolvedReportFilters {
+    const endDate = this.toUtcDateOnly(
+      filters.endDate ?? this.getCurrentReportDate(),
+    );
+    return {
+      startDate: this.toUtcDateOnly(
+        filters.startDate ?? this.getDefaultReportStart(endDate),
+      ),
+      endDate,
+      statusKey: filters.statusKey,
+      region: filters.region?.trim() || undefined,
+    };
+  }
+
+  private getCurrentReportDate(): Date {
+    const dateParts = new Map(
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+        .formatToParts(new Date())
+        .map(({ type, value }) => [type, value]),
+    );
+    const year = Number(dateParts.get('year'));
+    const month = Number(dateParts.get('month'));
+    const day = Number(dateParts.get('day'));
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+
+  private toUtcDateOnly(date: Date): Date {
+    return new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+    );
   }
 
   private getDefaultReportStart(endDate: Date): Date {

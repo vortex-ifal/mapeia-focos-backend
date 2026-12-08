@@ -23,7 +23,12 @@ import {
   OccurrencesRepository,
   OccurrenceStatusesRepository,
 } from '../repositories';
-import { InspectionService, MediaService, OccurrenceService } from '../services';
+import {
+  InspectionService,
+  MediaService,
+  OccurrenceService,
+  ReportService,
+} from '../services';
 import { ReportGeneratorService } from '../infra';
 import { UsersCoreModule } from './users-core.module';
 
@@ -50,6 +55,7 @@ import { UsersCoreModule } from './users-core.module';
     AgentDashboardMapper,
     ReportMapper,
     ReportGeneratorService,
+    ReportService,
   ],
   exports: [
     OccurrenceService,

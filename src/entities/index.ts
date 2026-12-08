@@ -8,3 +8,4 @@ export * from './media';
 export * from './assignment';
 export * from './occurrence-event';
 export * from './occurrence-history';
+export * from './report';
