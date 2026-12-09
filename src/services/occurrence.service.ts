@@ -28,6 +28,11 @@ import {
   type OccurrenceHistoryReadModel,
   type OccurrenceProtocolStatusReadModel,
   type PaginationReadModel,
+  type OperationalReportReadModel,
+  type OperationalIndicatorsReadModel,
+  type ReportPreviewReadModel,
+  type ReportFilters,
+  type ResolvedReportFilters,
 } from '../entities';
 import {
   AssignmentsRepository,
@@ -36,7 +41,7 @@ import {
   OccurrenceStatusesRepository,
   UsersRepository,
 } from '../repositories';
-import { TERRITORIAL_DEFAULT_LIMIT } from '../constants';
+import { MAX_REPORT_RECORDS, TERRITORIAL_DEFAULT_LIMIT } from '../constants';
 import { MediaService } from './media.service';
 
 @Injectable()
@@ -484,6 +489,50 @@ export class OccurrenceService {
     return createPaginationReadModel(items, page, pageSize, total);
   }
 
+  async getOperationalIndicators(
+    filters: ReportFilters,
+  ): Promise<OperationalIndicatorsReadModel> {
+    return this.occurrencesRepository.findOperationalIndicators(
+      this.normalizeReportFilters(filters),
+    );
+  }
+
+  async getReportPreview(
+    filters: ReportFilters,
+  ): Promise<ReportPreviewReadModel> {
+    const { kpis, statusDistribution } =
+      await this.getOperationalIndicators(filters);
+    return { kpis, statusDistribution };
+  }
+
+  async getOperationalReport(
+    filters: ReportFilters,
+  ): Promise<OperationalReportReadModel> {
+    const normalizedFilters = this.normalizeReportFilters(filters);
+    const indicators =
+      await this.occurrencesRepository.findOperationalIndicators(
+        normalizedFilters,
+      );
+
+    if (indicators.kpis.totalOccurrences > MAX_REPORT_RECORDS) {
+      throw new UnprocessableEntityException(
+        `O relatório excede o limite de ${MAX_REPORT_RECORDS} ocorrências. Reduza o período ou refine os filtros`,
+      );
+    }
+
+    const records =
+      await this.occurrencesRepository.findOperationalReportRecords(
+        normalizedFilters,
+      );
+    if (records.length > MAX_REPORT_RECORDS) {
+      throw new UnprocessableEntityException(
+        `O relatório excede o limite de ${MAX_REPORT_RECORDS} ocorrências. Reduza o período ou refine os filtros`,
+      );
+    }
+
+    return { ...indicators, records };
+  }
+
   async findTerritorialContext(
     id: string,
     radiusMeters: number,
@@ -544,6 +593,60 @@ export class OccurrenceService {
 
   async findHeatmapPoints(): Promise<HeatmapPointReadModel[]> {
     return this.occurrencesRepository.findHeatmapPoints();
+  }
+
+  private normalizeReportFilters(
+    filters: ReportFilters,
+  ): ResolvedReportFilters {
+    const endDate = this.toUtcDateOnly(
+      filters.endDate ?? this.getCurrentReportDate(),
+    );
+    return {
+      startDate: this.toUtcDateOnly(
+        filters.startDate ?? this.getDefaultReportStart(endDate),
+      ),
+      endDate,
+      statusKey: filters.statusKey,
+      region: filters.region?.trim() || undefined,
+    };
+  }
+
+  private getCurrentReportDate(): Date {
+    const dateParts = new Map(
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+        .formatToParts(new Date())
+        .map(({ type, value }) => [type, value]),
+    );
+    const year = Number(dateParts.get('year'));
+    const month = Number(dateParts.get('month'));
+    const day = Number(dateParts.get('day'));
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+
+  private toUtcDateOnly(date: Date): Date {
+    return new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+    );
+  }
+
+  private getDefaultReportStart(endDate: Date): Date {
+    const endUtc = new Date(
+      Date.UTC(
+        endDate.getUTCFullYear(),
+        endDate.getUTCMonth(),
+        endDate.getUTCDate(),
+      ),
+    );
+    const daysSinceMonday = (endUtc.getUTCDay() + 6) % 7;
+    const monday = new Date(
+      endUtc.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000,
+    );
+    return new Date(monday.getTime() - 35 * 24 * 60 * 60 * 1000);
   }
 
   private async generateUniqueProtocol(): Promise<string> {

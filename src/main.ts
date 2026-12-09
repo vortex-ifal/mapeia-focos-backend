@@ -37,6 +37,7 @@ async function bootstrap() {
       .addTag('Auth', 'Autenticação, emissão de tokens JWT e cadastro')
       .addTag('Occurrences', 'Registro e acompanhamento de ocorrências e focos')
       .addTag('Agents', 'Dashboard e recursos do módulo do agente de endemias')
+      .addTag('Reports', 'Indicadores e relatórios operacionais')
       .build();
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);

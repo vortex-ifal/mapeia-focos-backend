@@ -50,6 +50,16 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 
 ---
 
+## Reports
+
+| Método HTTP | Path | Parâmetros | Roles | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/indicators` | Query: `ReportQueryDto` (`region` busca texto parcial em `address`) | `manager` | Consultar KPIs e gráficos operacionais |
+| `POST` | `/reports/preview` | Body: `ReportQueryDto` (`region` busca texto parcial em `address`) | `manager` | Pré-visualizar o sumário e a distribuição por status |
+| `POST` | `/reports/export` | Body: `ExportReportDto` (`region` busca texto parcial em `address`) | `manager` | Exportar o relatório em PDF ou CSV (limite de 10.000 ocorrências; excedido retorna `422`) |
+
+---
+
 ## Users
 
 | Método HTTP | Path | Parâmetros | Roles | Descrição |

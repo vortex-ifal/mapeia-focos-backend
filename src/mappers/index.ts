@@ -9,3 +9,4 @@ export * from './inspection.mapper';
 export * from './occurrence-event.mapper';
 export * from './occurrence-history.mapper';
 export * from './auth.mapper';
+export * from './report.mapper';

@@ -7,3 +7,4 @@ export * from './triage';
 export * from './assignments';
 export * from './inspections';
 export * from './media';
+export * from './reports';
