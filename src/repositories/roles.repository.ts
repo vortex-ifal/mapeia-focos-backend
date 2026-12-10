@@ -25,18 +25,4 @@ export class RolesRepository {
 
     return this.mapper.toDomainFromPersistence(row);
   }
-
-  async findById(id: string): Promise<RoleEntity | null> {
-    const [row] = await this.db
-      .select()
-      .from(rolesTable)
-      .where(eq(rolesTable.id, id))
-      .limit(1);
-
-    if (!row) {
-      return null;
-    }
-
-    return this.mapper.toDomainFromPersistence(row);
-  }
 }

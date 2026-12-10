@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { MediaEntity } from '../entities';
 import { DRIZZLE_PROVIDER, type DrizzleDB, mediaTable, occurrencesTable } from '../infra';
 import { MediaMapper } from '../mappers';
@@ -19,17 +19,6 @@ export class MediaRepository {
       .where(eq(mediaTable.occurrenceId, occurrenceId));
 
     return result?.count ?? 0;
-  }
-
-  async create(entity: MediaEntity): Promise<MediaEntity> {
-    const data = this.mapper.toPersistence(entity);
-
-    const [inserted] = await this.db
-      .insert(mediaTable)
-      .values(data)
-      .returning();
-
-    return this.mapper.toDomainFromPersistence(inserted);
   }
 
   async createWithLimit(
@@ -76,29 +65,5 @@ export class MediaRepository {
 
       return this.mapper.toDomainFromPersistence(inserted);
     });
-  }
-
-  async findById(id: string): Promise<MediaEntity | null> {
-    const [row] = await this.db
-      .select()
-      .from(mediaTable)
-      .where(eq(mediaTable.id, id))
-      .limit(1);
-
-    if (!row) {
-      return null;
-    }
-
-    return this.mapper.toDomainFromPersistence(row);
-  }
-
-  async findAllByOccurrenceId(occurrenceId: string): Promise<MediaEntity[]> {
-    const rows = await this.db
-      .select()
-      .from(mediaTable)
-      .where(eq(mediaTable.occurrenceId, occurrenceId))
-      .orderBy(asc(mediaTable.uploadedAt));
-
-    return rows.map((row) => this.mapper.toDomainFromPersistence(row));
   }
 }

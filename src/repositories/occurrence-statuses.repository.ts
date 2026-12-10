@@ -29,23 +29,4 @@ export class OccurrenceStatusesRepository {
 
     return this.mapper.toDomainFromPersistence(row);
   }
-
-  async findById(id: string): Promise<OccurrenceStatusEntity | null> {
-    const [row] = await this.db
-      .select()
-      .from(occurrenceStatusesTable)
-      .where(eq(occurrenceStatusesTable.id, id))
-      .limit(1);
-
-    if (!row) {
-      return null;
-    }
-
-    return this.mapper.toDomainFromPersistence(row);
-  }
-
-  async findAll(): Promise<OccurrenceStatusEntity[]> {
-    const rows = await this.db.select().from(occurrenceStatusesTable);
-    return rows.map((row) => this.mapper.toDomainFromPersistence(row));
-  }
 }

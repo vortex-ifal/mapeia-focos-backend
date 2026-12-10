@@ -31,23 +31,4 @@ export class OccurrenceEventsRepository {
 
     return this.mapper.toDomainFromPersistence(row);
   }
-
-  async findById(id: string): Promise<OccurrenceEventEntity | null> {
-    const [row] = await this.db
-      .select()
-      .from(occurrenceEventsTable)
-      .where(eq(occurrenceEventsTable.id, id))
-      .limit(1);
-
-    if (!row) {
-      return null;
-    }
-
-    return this.mapper.toDomainFromPersistence(row);
-  }
-
-  async findAll(): Promise<OccurrenceEventEntity[]> {
-    const rows = await this.db.select().from(occurrenceEventsTable);
-    return rows.map((row) => this.mapper.toDomainFromPersistence(row));
-  }
 }
