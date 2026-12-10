@@ -168,14 +168,20 @@ export class UsersRepository {
     const latestAssignments = this.buildLatestAssignmentsSubquery();
     const activeTasksCount = count(occurrenceStatusesTable.id).mapWith(Number);
 
-    return this.db
+    const rows = await this.db
       .select({
         id: usersTable.id,
         name: usersTable.name,
+        territoryId: territoriesTable.id,
+        territoryName: territoriesTable.name,
         activeTasksCount,
       })
       .from(usersTable)
       .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .leftJoin(
+        territoriesTable,
+        eq(usersTable.territoryId, territoriesTable.id),
+      )
       .leftJoin(latestAssignments, eq(usersTable.id, latestAssignments.agentId))
       .leftJoin(
         occurrencesTable,
@@ -195,8 +201,23 @@ export class UsersRepository {
         ),
       )
       .where(and(eq(rolesTable.name, 'agent'), eq(usersTable.isActive, true)))
-      .groupBy(usersTable.id, usersTable.name)
+      .groupBy(
+        usersTable.id,
+        usersTable.name,
+        territoriesTable.id,
+        territoriesTable.name,
+      )
       .orderBy(asc(activeTasksCount), asc(usersTable.name));
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      territory:
+        row.territoryId && row.territoryName
+          ? { id: row.territoryId, name: row.territoryName }
+          : null,
+      activeTasksCount: row.activeTasksCount,
+    }));
   }
 
   async findTeamMembers(

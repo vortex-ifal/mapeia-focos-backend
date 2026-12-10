@@ -84,6 +84,12 @@ export class UserMapper {
     return {
       id: readModel.id,
       name: readModel.name,
+      territory: readModel.territory
+        ? {
+            id: readModel.territory.id,
+            name: readModel.territory.name,
+          }
+        : null,
       activeTasksCount: readModel.activeTasksCount,
     };
   }

@@ -46,7 +46,7 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/agents/occurrences` | Query: `AgentWorklistQueryDto` | `agent` | Lista de trabalho do agente |
 | `GET` | `/agents/dashboard` | — | `agent` | Resumo diário do agente |
-| `GET` | `/agents` | — | `manager` | Listar agentes e suas tarefas em andamento |
+| `GET` | `/agents` | — | `manager` | Listar agentes, território de atuação e suas tarefas em andamento |
 
 ---
 
