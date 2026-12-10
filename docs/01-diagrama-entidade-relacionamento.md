@@ -49,6 +49,7 @@ erDiagram
         boolean is_active
         timestamp archived_at
         uuid user_id FK
+        uuid territory_id FK "Nullable (definido no despacho pelo território do agente)"
         timestamp created_at
         timestamp updated_at
     }
@@ -106,12 +107,14 @@ erDiagram
         uuid occurrence_id FK
         uuid event_id FK
         uuid user_id FK
+        uuid territory_id FK "Nullable (definido no despacho pelo território do agente)"
         timestamp created_at
     }
 
     %% ── Relacionamentos ──────────────────────────────────────
     ROLE ||--o{ USER                : "defines permissions for"
     TERRITORY |o--o{ USER           : "assigned to (agent)"
+    TERRITORY |o--o{ OCCURRENCE     : "classifies region of"
     OCCURRENCE_STATUS ||--o{ OCCURRENCE : "classifies"
 
     USER ||--o{ OCCURRENCE          : "reports (citizen)"
@@ -139,7 +142,7 @@ erDiagram
 | Decisão | Escolha |
 |---|---|
 | Perfis de usuário | Tabela `ROLE` relacional com `name` único (`citizen`, `agent`, `manager`), vinculada à tabela `USER` via `role_id` |
-| Territórios de atuação | Tabela `TERRITORY` relacional com `id` (UUIDv7) e `name` único (bairros de Arapiraca), vinculada à tabela `USER` via `territory_id` nullable (obrigatório apenas para `agent`) |
+| Territórios de atuação | Tabela `TERRITORY` relacional com `id` (UUIDv7) e `name` único (bairros de Arapiraca), vinculada a `USER` (`territory_id` nullable, obrigatório apenas para `agent`) e a `OCCURRENCE` (`territory_id` nullable, preenchido no despacho com o território do agente responsável) |
 | Status de ocorrência | Tabela `OCCURRENCE_STATUS` relacional com `key` única em inglês (`registered`, `under_review`, `rejected`, `accepted`, `forwarded_for_inspection`, `resolved`, `pending_rescheduling`) e `name` descritivo |
 | Prioridade de ocorrência | Coluna `priority` na tabela `OCCURRENCE` com tipo ENUM nativo (`low`, `medium`, `high`), preenchida pelo gestor após a validação da ocorrência |
 | Código de protocolo | Coluna `protocol` única (`varchar(5)`) gerada exclusivamente pelo backend para consulta pública sem autenticação |

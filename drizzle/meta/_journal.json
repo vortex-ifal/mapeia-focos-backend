@@ -85,6 +85,13 @@
       "when": 1796932771740,
       "tag": "20261210195931_create_territories_and_add_user_territory",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796938953255,
+      "tag": "20261210214233_add_territory_to_occurrences",
+      "breakpoints": true
     }
   ]
 }

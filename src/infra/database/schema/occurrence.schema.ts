@@ -12,6 +12,7 @@ import {
   pgEnum,
 } from 'drizzle-orm/pg-core';
 import { occurrenceStatusesTable } from './occurrence-status.schema';
+import { territoriesTable } from './territory.schema';
 import { usersTable } from './user.schema';
 
 export const occurrencePriorityEnum = pgEnum('occurrence_priority', [
@@ -43,6 +44,9 @@ export const occurrencesTable = pgTable(
         onDelete: 'restrict',
       })
       .notNull(),
+    territoryId: uuid('territory_id').references(() => territoriesTable.id, {
+      onDelete: 'restrict',
+    }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
@@ -61,6 +65,7 @@ export const occurrencesTable = pgTable(
       table.createdAt,
     ),
     index('occurrences_coordinates_idx').on(table.latitude, table.longitude),
+    index('occurrences_territory_id_idx').on(table.territoryId),
   ],
 );
 

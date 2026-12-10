@@ -459,6 +459,7 @@ export class OccurrenceService {
       previousStatusId,
       newStatus.id,
       historyEntity,
+      agent.territory?.id ?? null,
     );
 
     if (!success) {

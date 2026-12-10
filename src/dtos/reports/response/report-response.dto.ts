@@ -45,9 +45,12 @@ export class ReportRecordDto {
 }
 
 export class ReportRegionalDistributionDto {
-  @ApiProperty({ description: 'Identificador territorial', example: 'centro' })
+  @ApiProperty({
+    description: 'Identificador único (UUID) do território',
+    example: '01a1427d-cf34-7f7d-9662-87d1921be41a',
+  })
   key!: string;
-  @ApiProperty({ description: 'Nome da região', example: 'Centro' })
+  @ApiProperty({ description: 'Nome do território (bairro)', example: 'CENTRO' })
   name!: string;
   @ApiProperty({ description: 'Quantidade de ocorrências', example: 12 })
   count!: number;
@@ -63,7 +66,7 @@ export class ReportIndicatorsResponseDto {
   @ApiProperty({
     type: [ReportRegionalDistributionDto],
     description:
-      'Distribuição territorial indisponível: não existe região/bairro estruturado no banco',
+      'Distribuição territorial das ocorrências agrupadas por bairro (territories)',
   })
   regionalDistribution!: ReportRegionalDistributionDto[];
 }

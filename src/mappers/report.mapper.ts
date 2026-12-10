@@ -30,7 +30,11 @@ export class ReportMapper {
         label: item.label,
         count: item.count,
       })),
-      regionalDistribution: [],
+      regionalDistribution: readModel.regionalDistribution.map((item) => ({
+        key: item.key,
+        name: item.name,
+        count: item.count,
+      })),
     };
   }
 
