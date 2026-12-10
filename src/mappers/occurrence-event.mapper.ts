@@ -4,7 +4,7 @@ import {
   OccurrenceEventEntity,
   OccurrenceEventKey,
 } from '../entities';
-import { OccurrenceEventInsert, OccurrenceEventSelect } from '../infra';
+import { OccurrenceEventSelect } from '../infra';
 
 @Injectable()
 export class OccurrenceEventMapper {
@@ -14,13 +14,5 @@ export class OccurrenceEventMapper {
       .withKey(row.key as OccurrenceEventKey)
       .withDescription(row.description)
       .build();
-  }
-
-  toPersistence(entity: OccurrenceEventEntity): OccurrenceEventInsert {
-    return {
-      id: entity.id,
-      key: entity.key,
-      description: entity.description,
-    };
   }
 }

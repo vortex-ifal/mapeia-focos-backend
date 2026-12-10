@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RoleBuilder, RoleEntity } from '../entities';
-import { RoleInsert, RoleSelect } from '../infra';
+import { RoleSelect } from '../infra';
 
 @Injectable()
 export class RoleMapper {
@@ -9,12 +9,5 @@ export class RoleMapper {
       .withId(row.id)
       .withName(row.name)
       .build();
-  }
-
-  toPersistence(entity: RoleEntity): RoleInsert {
-    return {
-      ...(entity.id ? { id: entity.id } : {}),
-      name: entity.name,
-    };
   }
 }

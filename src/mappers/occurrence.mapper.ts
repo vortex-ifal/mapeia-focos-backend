@@ -13,7 +13,6 @@ import {
   type PaginationReadModel,
 } from '../entities';
 import {
-  CreatedResponseDto,
   CreateOccurrenceDto,
   CreateOccurrenceResponseDto,
   HeatmapResponseDto,
@@ -64,12 +63,6 @@ export class OccurrenceMapper {
       .withCoordinates(dto.latitude, dto.longitude)
       .withUserId(userId)
       .build();
-  }
-
-  toCreatedDto(id: string): CreatedResponseDto {
-    return {
-      id,
-    };
   }
 
   toCreateResponseDto(
