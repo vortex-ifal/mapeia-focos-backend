@@ -108,10 +108,6 @@ export class OccurrenceService {
     return readModel;
   }
 
-  async findById(id: string): Promise<OccurrenceEntity | null> {
-    return this.occurrencesRepository.findById(id);
-  }
-
   async findDetailsById(
     id: string,
     requester?: { userId?: string; agentId?: string },
@@ -470,10 +466,6 @@ export class OccurrenceService {
         'A ocorrência mudou durante a atribuição do agente',
       );
     }
-  }
-
-  async softDelete(id: string): Promise<boolean> {
-    return this.occurrencesRepository.softDelete(id);
   }
 
   async findAll(

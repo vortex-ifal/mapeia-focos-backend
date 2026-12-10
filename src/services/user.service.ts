@@ -78,14 +78,6 @@ export class UserService {
     }
   }
 
-  async findById(id: string): Promise<UserEntity | null> {
-    return this.usersRepository.findById(id);
-  }
-
-  async findByEmail(email: string): Promise<UserEntity | null> {
-    return this.usersRepository.findByEmail(email);
-  }
-
   private async findByCpf(cpf: string): Promise<UserEntity | null> {
     const cpfHash = this.cryptoService.hashDeterministic(cpf);
     return this.usersRepository.findByCpf(cpfHash);
