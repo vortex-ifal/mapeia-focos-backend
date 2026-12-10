@@ -1,4 +1,5 @@
 import { RoleEntity } from '../role';
+import { TerritoryEntity } from '../territory';
 import { UserProps } from './user.props';
 
 export class UserEntity {
@@ -8,6 +9,7 @@ export class UserEntity {
   private _password: string;
   private _cpf: string;
   private _role?: RoleEntity;
+  private _territory?: TerritoryEntity | null;
   private readonly _isActive: boolean;
   private readonly _createdAt?: Date;
   private readonly _updatedAt?: Date;
@@ -19,6 +21,7 @@ export class UserEntity {
     this._password = props.password;
     this._cpf = props.cpf;
     this._role = props.role;
+    this._territory = props.territory;
     this._isActive = props.isActive ?? true;
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
@@ -58,6 +61,14 @@ export class UserEntity {
 
   set role(role: RoleEntity | undefined) {
     this._role = role;
+  }
+
+  get territory(): TerritoryEntity | null | undefined {
+    return this._territory;
+  }
+
+  set territory(territory: TerritoryEntity | null | undefined) {
+    this._territory = territory;
   }
 
   get isActive(): boolean {

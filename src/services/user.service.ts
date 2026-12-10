@@ -5,9 +5,11 @@ import {
   InternalServerErrorException,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   createPaginationReadModel,
+  TerritoryEntity,
   UserBuilder,
   UserEntity,
   type AgentWorkloadReadModel,
@@ -17,13 +19,18 @@ import {
   type TeamMemberReadModel,
 } from '../entities';
 import { CryptoService } from '../infra';
-import { RolesRepository, UsersRepository } from '../repositories';
+import {
+  RolesRepository,
+  TerritoriesRepository,
+  UsersRepository,
+} from '../repositories';
 
 @Injectable()
 export class UserService {
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly rolesRepository: RolesRepository,
+    private readonly territoriesRepository: TerritoriesRepository,
     private readonly cryptoService: CryptoService,
   ) {}
 
@@ -52,10 +59,32 @@ export class UserService {
       role = resolvedRole;
     }
 
+    let territory: TerritoryEntity | null = null;
+    if (role.name === 'agent') {
+      if (!entity.territory?.id) {
+        throw new UnprocessableEntityException(
+          'O território de atuação é obrigatório para agentes',
+        );
+      }
+
+      const resolvedTerritory = await this.territoriesRepository.findById(
+        entity.territory.id,
+      );
+      if (!resolvedTerritory) {
+        throw new NotFoundException('Território não encontrado no sistema');
+      }
+      territory = resolvedTerritory;
+    } else if (entity.territory?.id) {
+      throw new UnprocessableEntityException(
+        'Apenas agentes podem possuir território de atuação',
+      );
+    }
+
     const rawPassword = entity.password;
     const passwordHash = await this.cryptoService.hash(rawPassword);
 
     entity.role = role;
+    entity.territory = territory;
     entity.password = passwordHash;
     entity.cpf = this.cryptoService.hashDeterministic(entity.cpf);
 
@@ -125,6 +154,10 @@ export class UserService {
     if (!updated) {
       throw new NotFoundException('Usuário não encontrado no sistema');
     }
+  }
+
+  async findTerritories(): Promise<TerritoryEntity[]> {
+    return this.territoriesRepository.findAll();
   }
 
   async findAgentsWithActiveTasks(): Promise<AgentWorkloadReadModel[]> {
@@ -202,6 +235,34 @@ export class UserService {
       nextRole = resolvedRole;
     }
 
+    let nextTerritory: TerritoryEntity | null = null;
+    if (nextRole.name === 'manager') {
+      if (entity.territory?.id) {
+        throw new UnprocessableEntityException(
+          'Apenas agentes podem possuir território de atuação',
+        );
+      }
+      nextTerritory = null;
+    } else {
+      if (entity.territory?.id) {
+        const resolvedTerritory = await this.territoriesRepository.findById(
+          entity.territory.id,
+        );
+        if (!resolvedTerritory) {
+          throw new NotFoundException('Território não encontrado no sistema');
+        }
+        nextTerritory = resolvedTerritory;
+      } else {
+        nextTerritory = existingUser.territory ?? null;
+      }
+
+      if (!nextTerritory?.id) {
+        throw new UnprocessableEntityException(
+          'O território de atuação é obrigatório para agentes',
+        );
+      }
+    }
+
     const nextPasswordHash = entity.password
       ? await this.cryptoService.hash(entity.password)
       : existingUser.password;
@@ -213,6 +274,7 @@ export class UserService {
       .withPassword(nextPasswordHash)
       .withCpf(existingUser.cpf)
       .withRole(nextRole)
+      .withTerritory(nextTerritory)
       .withIsActive(existingUser.isActive)
       .withCreatedAt(existingUser.createdAt)
       .build();

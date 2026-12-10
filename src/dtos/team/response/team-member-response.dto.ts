@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TerritoryResponseDto } from './territory-response.dto';
 
 export class TeamMemberResponseDto {
   @ApiProperty({
@@ -24,6 +25,14 @@ export class TeamMemberResponseDto {
     example: 'agent',
   })
   role: string;
+
+  @ApiProperty({
+    description:
+      'Território de atuação do profissional (preenchido apenas para agentes)',
+    type: TerritoryResponseDto,
+    nullable: true,
+  })
+  territory: TerritoryResponseDto | null;
 
   @ApiProperty({
     description: 'Indica se a conta do profissional está ativa',

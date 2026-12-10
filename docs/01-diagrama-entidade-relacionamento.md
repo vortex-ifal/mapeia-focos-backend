@@ -12,6 +12,11 @@ erDiagram
         string name UK
     }
 
+    TERRITORY["TERRITORY (Território)"] {
+        uuid id PK
+        string name UK
+    }
+
     OCCURRENCE_STATUS["OCCURRENCE_STATUS (Status de Ocorrência)"] {
         uuid id PK
         string name
@@ -25,6 +30,7 @@ erDiagram
         string email UK
         string password_hash
         uuid role_id FK
+        uuid territory_id FK "Nullable (apenas agentes)"
         boolean is_active
         timestamp created_at
         timestamp updated_at
@@ -105,6 +111,7 @@ erDiagram
 
     %% ── Relacionamentos ──────────────────────────────────────
     ROLE ||--o{ USER                : "defines permissions for"
+    TERRITORY |o--o{ USER           : "assigned to (agent)"
     OCCURRENCE_STATUS ||--o{ OCCURRENCE : "classifies"
 
     USER ||--o{ OCCURRENCE          : "reports (citizen)"
@@ -132,6 +139,7 @@ erDiagram
 | Decisão | Escolha |
 |---|---|
 | Perfis de usuário | Tabela `ROLE` relacional com `name` único (`citizen`, `agent`, `manager`), vinculada à tabela `USER` via `role_id` |
+| Territórios de atuação | Tabela `TERRITORY` relacional com `id` (UUIDv7) e `name` único (bairros de Arapiraca), vinculada à tabela `USER` via `territory_id` nullable (obrigatório apenas para `agent`) |
 | Status de ocorrência | Tabela `OCCURRENCE_STATUS` relacional com `key` única em inglês (`registered`, `under_review`, `rejected`, `accepted`, `forwarded_for_inspection`, `resolved`, `pending_rescheduling`) e `name` descritivo |
 | Prioridade de ocorrência | Coluna `priority` na tabela `OCCURRENCE` com tipo ENUM nativo (`low`, `medium`, `high`), preenchida pelo gestor após a validação da ocorrência |
 | Código de protocolo | Coluna `protocol` única (`varchar(5)`) gerada exclusivamente pelo backend para consulta pública sem autenticação |
@@ -151,6 +159,7 @@ erDiagram
 | Entidade | RF cobertos | Ator principal |
 |---|---|---|
 | `ROLE` | RF01, RN11 | Sistema |
+| `TERRITORY` | T066, T067 | Gestor / Agente |
 | `OCCURRENCE_STATUS` | RF02, RF08 | Sistema |
 | `USER` | RF01, RN11 | Todos |
 | `OCCURRENCE` | RF02, RF05, RF06, RF08, RF16 | Cidadão |

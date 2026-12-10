@@ -1,4 +1,5 @@
 import { RoleEntity } from '../role';
+import { TerritoryEntity } from '../territory';
 import { UserEntity } from './user.entity';
 import { UserProps } from './user.props';
 
@@ -46,6 +47,11 @@ export class UserBuilder {
 
   withRole(role?: RoleEntity): this {
     this.props.role = role;
+    return this;
+  }
+
+  withTerritory(territory?: TerritoryEntity | null): this {
+    this.props.territory = territory;
     return this;
   }
 

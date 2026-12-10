@@ -5,6 +5,7 @@ import * as schema from '../../src/infra/database/schema';
 import { seedOccurrenceEvents } from './occurrence-events.seed';
 import { seedOccurrenceStatuses } from './occurrence-statuses.seed';
 import { seedRoles } from './roles.seed';
+import { seedTerritories } from './territories.seed';
 import { seedUsers } from './users.seed';
 
 async function runSeeds() {
@@ -24,6 +25,10 @@ async function runSeeds() {
     console.log('⏳ Populando roles...');
     await seedRoles(db);
     console.log('✅ Roles populadas com sucesso.');
+
+    console.log('⏳ Populando territórios...');
+    await seedTerritories(db);
+    console.log('✅ Territórios populados com sucesso.');
 
     console.log('⏳ Populando usuários iniciais...');
     await seedUsers(db);

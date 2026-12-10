@@ -78,6 +78,13 @@
       "when": 1796917284940,
       "tag": "20261210154124_add_idempotency_and_received_at_to_inspections",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796932771740,
+      "tag": "20261210195931_create_territories_and_add_user_territory",
+      "breakpoints": true
     }
   ]
 }

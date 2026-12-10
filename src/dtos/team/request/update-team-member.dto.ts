@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -71,4 +72,15 @@ export class UpdateTeamMemberDto {
     message: "O perfil de acesso deve ser 'agent' ou 'manager'",
   })
   role?: 'agent' | 'manager';
+
+  @ApiPropertyOptional({
+    description:
+      'Identificador (UUID) do território de atuação (aplicável apenas a agentes)',
+    example: '01a1427d-cf34-7f7d-9662-87d1921be41a',
+  })
+  @IsOptional()
+  @IsUUID(undefined, {
+    message: 'O identificador do território deve ser um UUID válido',
+  })
+  territoryId?: string;
 }
