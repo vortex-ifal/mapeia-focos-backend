@@ -16,9 +16,10 @@ import {
   occurrencesTable,
   occurrenceStatusesTable,
   rolesTable,
+  territoriesTable,
   usersTable,
 } from '../infra';
-import { RoleMapper, UserMapper } from '../mappers';
+import { RoleMapper, TerritoryMapper, UserMapper } from '../mappers';
 
 @Injectable()
 export class UsersRepository {
@@ -27,6 +28,7 @@ export class UsersRepository {
     private readonly db: DrizzleDB,
     private readonly mapper: UserMapper,
     private readonly roleMapper: RoleMapper,
+    private readonly territoryMapper: TerritoryMapper,
   ) {}
 
   async create(entity: UserEntity): Promise<string> {
@@ -83,9 +85,14 @@ export class UsersRepository {
       .select({
         user: usersTable,
         role: rolesTable,
+        territory: territoriesTable,
       })
       .from(usersTable)
       .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .leftJoin(
+        territoriesTable,
+        eq(usersTable.territoryId, territoriesTable.id),
+      )
       .where(eq(usersTable.id, id))
       .limit(1);
 
@@ -94,7 +101,11 @@ export class UsersRepository {
     }
 
     const role = this.roleMapper.toDomainFromPersistence(result.role);
-    return this.mapper.toDomainFromPersistence(result.user, role);
+    const territory = result.territory
+      ? this.territoryMapper.toDomainFromPersistence(result.territory)
+      : null;
+
+    return this.mapper.toDomainFromPersistence(result.user, role, territory);
   }
 
   async updateName(id: string, name: string): Promise<boolean> {
@@ -131,6 +142,7 @@ export class UsersRepository {
         email: data.email,
         passwordHash: data.passwordHash,
         roleId: data.roleId,
+        territoryId: data.territoryId ?? null,
         updatedAt: new Date(),
       })
       .where(eq(usersTable.id, entity.id))
@@ -156,14 +168,20 @@ export class UsersRepository {
     const latestAssignments = this.buildLatestAssignmentsSubquery();
     const activeTasksCount = count(occurrenceStatusesTable.id).mapWith(Number);
 
-    return this.db
+    const rows = await this.db
       .select({
         id: usersTable.id,
         name: usersTable.name,
+        territoryId: territoriesTable.id,
+        territoryName: territoriesTable.name,
         activeTasksCount,
       })
       .from(usersTable)
       .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .leftJoin(
+        territoriesTable,
+        eq(usersTable.territoryId, territoriesTable.id),
+      )
       .leftJoin(latestAssignments, eq(usersTable.id, latestAssignments.agentId))
       .leftJoin(
         occurrencesTable,
@@ -183,8 +201,23 @@ export class UsersRepository {
         ),
       )
       .where(and(eq(rolesTable.name, 'agent'), eq(usersTable.isActive, true)))
-      .groupBy(usersTable.id, usersTable.name)
+      .groupBy(
+        usersTable.id,
+        usersTable.name,
+        territoriesTable.id,
+        territoriesTable.name,
+      )
       .orderBy(asc(activeTasksCount), asc(usersTable.name));
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      territory:
+        row.territoryId && row.territoryName
+          ? { id: row.territoryId, name: row.territoryName }
+          : null,
+      activeTasksCount: row.activeTasksCount,
+    }));
   }
 
   async findTeamMembers(
@@ -212,18 +245,24 @@ export class UsersRepository {
     const activeTasksCount = count(occurrenceStatusesTable.id).mapWith(Number);
     const offset = (page - 1) * pageSize;
 
-    const [items, totalRows] = await Promise.all([
+    const [rows, totalRows] = await Promise.all([
       this.db
         .select({
           id: usersTable.id,
           name: usersTable.name,
           email: usersTable.email,
           role: rolesTable.name,
+          territoryId: territoriesTable.id,
+          territoryName: territoriesTable.name,
           isActive: usersTable.isActive,
           activeTasksCount,
         })
         .from(usersTable)
         .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+        .leftJoin(
+          territoriesTable,
+          eq(usersTable.territoryId, territoriesTable.id),
+        )
         .leftJoin(latestAssignments, eq(usersTable.id, latestAssignments.agentId))
         .leftJoin(
           occurrencesTable,
@@ -248,6 +287,8 @@ export class UsersRepository {
           usersTable.name,
           usersTable.email,
           rolesTable.name,
+          territoriesTable.id,
+          territoriesTable.name,
           usersTable.isActive,
         )
         .orderBy(asc(usersTable.name), asc(usersTable.id))
@@ -259,6 +300,19 @@ export class UsersRepository {
         .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
         .where(whereClause),
     ]);
+
+    const items: TeamMemberReadModel[] = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      role: row.role,
+      territory:
+        row.territoryId && row.territoryName
+          ? { id: row.territoryId, name: row.territoryName }
+          : null,
+      isActive: row.isActive,
+      activeTasksCount: row.activeTasksCount,
+    }));
 
     return {
       items,
@@ -275,12 +329,18 @@ export class UsersRepository {
         name: usersTable.name,
         email: usersTable.email,
         role: rolesTable.name,
+        territoryId: territoriesTable.id,
+        territoryName: territoriesTable.name,
         isActive: usersTable.isActive,
         createdAt: usersTable.createdAt,
         updatedAt: usersTable.updatedAt,
       })
       .from(usersTable)
       .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .leftJoin(
+        territoriesTable,
+        eq(usersTable.territoryId, territoriesTable.id),
+      )
       .where(
         and(
           eq(usersTable.id, id),
@@ -328,7 +388,17 @@ export class UsersRepository {
       .orderBy(desc(latestAssignments.assignedAt), desc(occurrencesTable.id));
 
     return {
-      ...member,
+      id: member.id,
+      name: member.name,
+      email: member.email,
+      role: member.role,
+      territory:
+        member.territoryId && member.territoryName
+          ? { id: member.territoryId, name: member.territoryName }
+          : null,
+      isActive: member.isActive,
+      createdAt: member.createdAt,
+      updatedAt: member.updatedAt,
       assignments: assignments.map((assignment) => ({
         ...assignment,
         priority: (assignment.priority as OccurrencePriority | null) ?? null,

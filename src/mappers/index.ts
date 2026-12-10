@@ -4,6 +4,7 @@ export * from './occurrence-status.mapper';
 export * from './media.mapper';
 export * from './user.mapper';
 export * from './role.mapper';
+export * from './territory.mapper';
 export * from './assignment.mapper';
 export * from './inspection.mapper';
 export * from './occurrence-event.mapper';

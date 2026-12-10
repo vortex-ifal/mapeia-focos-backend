@@ -25,6 +25,7 @@ export class AssignmentsRepository {
     previousStatusId: string,
     newStatusId: string,
     historyEntity?: OccurrenceHistoryEntity,
+    territoryId?: string | null,
   ): Promise<boolean> {
     const data = this.mapper.toPersistence(entity);
 
@@ -34,6 +35,7 @@ export class AssignmentsRepository {
         .update(occurrencesTable)
         .set({
           statusId: newStatusId,
+          territoryId: territoryId ?? null,
           updatedAt: operationAt,
         })
         .where(

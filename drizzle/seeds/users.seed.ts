@@ -1,7 +1,13 @@
+import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { CryptoService } from '../../src/infra';
 import * as schema from '../../src/infra/database/schema';
-import { rolesTable, usersTable } from '../../src/infra/database/schema';
+import {
+  rolesTable,
+  territoriesTable,
+  usersTable,
+} from '../../src/infra/database/schema';
+import { DEFAULT_SEED_TERRITORY_NAME } from './territories.seed';
 
 export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<void> {
   const roles = await db.select().from(rolesTable);
@@ -15,6 +21,18 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
     throw new Error('Roles necessárias não encontradas na tabela "roles". Execute o seed de roles primeiro.');
   }
 
+  const [defaultTerritory] = await db
+    .select({ id: territoriesTable.id })
+    .from(territoriesTable)
+    .where(eq(territoriesTable.name, DEFAULT_SEED_TERRITORY_NAME))
+    .limit(1);
+
+  if (!defaultTerritory) {
+    throw new Error(
+      `Território padrão "${DEFAULT_SEED_TERRITORY_NAME}" não encontrado na tabela "territories". Execute o seed de territórios primeiro.`,
+    );
+  }
+
   const cryptoService = new CryptoService();
   const defaultPasswordHash = await cryptoService.hash('Test1234!');
 
@@ -25,6 +43,7 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
       email: 'cidadao@email.com',
       cpf: cryptoService.hashDeterministic('15793334009'),
       roleId: citizenRoleId,
+      territoryId: null,
       isActive: true,
       passwordHash: defaultPasswordHash,
     },
@@ -34,6 +53,7 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
       email: 'agente@email.com',
       cpf: cryptoService.hashDeterministic('40288895029'),
       roleId: agentRoleId,
+      territoryId: defaultTerritory.id,
       isActive: true,
       passwordHash: defaultPasswordHash,
     },
@@ -43,6 +63,7 @@ export async function seedUsers(db: PostgresJsDatabase<typeof schema>): Promise<
       email: 'gestor@email.com',
       cpf: cryptoService.hashDeterministic('06612665084'),
       roleId: managerRoleId,
+      territoryId: null,
       isActive: true,
       passwordHash: defaultPasswordHash,
     },

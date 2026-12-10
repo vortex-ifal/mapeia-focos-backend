@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { pgTable, uuid, varchar, boolean, timestamp } from 'drizzle-orm/pg-core';
 import { rolesTable } from './role.schema';
+import { territoriesTable } from './territory.schema';
 
 export const usersTable = pgTable('users', {
   id: uuid('id').default(sql`uuidv7()`).primaryKey(),
@@ -11,6 +12,9 @@ export const usersTable = pgTable('users', {
   roleId: uuid('role_id')
     .references(() => rolesTable.id, { onDelete: 'restrict' })
     .notNull(),
+  territoryId: uuid('territory_id').references(() => territoriesTable.id, {
+    onDelete: 'restrict',
+  }),
   isActive: boolean('is_active').default(true).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

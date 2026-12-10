@@ -413,9 +413,8 @@ export class OccurrencesRepository {
     const startValue = filters.startDate.toISOString().slice(0, 10);
     const endValue = filters.endDate.toISOString().slice(0, 10);
     const statusValue = filters.statusKey ?? null;
-    const regionPattern = filters.region?.trim()
-      ? `%${filters.region.trim()}%`
-      : null;
+    const regionValue = filters.region?.trim() || null;
+    const regionPattern = regionValue ? `%${regionValue}%` : null;
 
     interface KpiRow {
       total_occurrences: string | number;
@@ -432,7 +431,12 @@ export class OccurrencesRepository {
       week_start: string;
       count: string | number;
     }
-    const [kpiRows, statusRows, weekRows] = await Promise.all([
+    interface RegionalRow {
+      key: string;
+      name: string;
+      count: string | number;
+    }
+    const [kpiRows, statusRows, weekRows, regionalRows] = await Promise.all([
       this.db.execute(sql`
         SELECT
           COUNT(*)::int AS total_occurrences,
@@ -447,6 +451,7 @@ export class OccurrencesRepository {
           ) FILTER (WHERE os.key = 'resolved')::numeric, 1) AS average_resolution_hours
         FROM occurrences o
         INNER JOIN occurrence_statuses os ON os.id = o.status_id
+        LEFT JOIN territories t ON t.id = o.territory_id
         LEFT JOIN LATERAL (
           SELECT MIN(a.assigned_at) AS assigned_at
           FROM assignments a
@@ -466,7 +471,11 @@ export class OccurrencesRepository {
           AND o.created_at >= ${startValue}::timestamp
           AND o.created_at < ${endValue}::timestamp + interval '1 day'
           AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
-          AND (${regionPattern}::text IS NULL OR o.address ILIKE ${regionPattern}::text)
+          AND (
+            ${regionValue}::text IS NULL
+            OR t.id::text = ${regionValue}::text
+            OR t.name ILIKE ${regionPattern}::text
+          )
       `) as unknown as Promise<KpiRow[]>,
       this.db.execute(sql`
         SELECT os.key, os.name,
@@ -479,7 +488,18 @@ export class OccurrencesRepository {
           AND o.created_at >= ${startValue}::timestamp
           AND o.created_at < ${endValue}::timestamp + interval '1 day'
           AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
-          AND (${regionPattern}::text IS NULL OR o.address ILIKE ${regionPattern}::text)
+          AND (
+            ${regionValue}::text IS NULL
+            OR EXISTS (
+              SELECT 1
+              FROM territories t
+              WHERE t.id = o.territory_id
+                AND (
+                  t.id::text = ${regionValue}::text
+                  OR t.name ILIKE ${regionPattern}::text
+                )
+            )
+          )
         WHERE os.key IN (
           'registered',
           'under_review',
@@ -512,10 +532,42 @@ export class OccurrencesRepository {
               AND current_status.key <> 'rejected'
               AND (${statusValue}::text IS NULL OR current_status.key = ${statusValue}::text)
           )
-              AND (${regionPattern}::text IS NULL OR o.address ILIKE ${regionPattern}::text)
+          AND (
+            ${regionValue}::text IS NULL
+            OR EXISTS (
+              SELECT 1
+              FROM territories t
+              WHERE t.id = o.territory_id
+                AND (
+                  t.id::text = ${regionValue}::text
+                  OR t.name ILIKE ${regionPattern}::text
+                )
+            )
+          )
         GROUP BY bucket.week_start
         ORDER BY bucket.week_start
       `) as unknown as Promise<WeekRow[]>,
+      this.db.execute(sql`
+        SELECT t.id::text AS key,
+          t.name,
+          COUNT(o.id)::int AS count
+        FROM occurrences o
+        INNER JOIN occurrence_statuses os ON os.id = o.status_id
+        INNER JOIN territories t ON t.id = o.territory_id
+        WHERE o.is_active = true
+          AND o.archived_at IS NULL
+          AND os.key <> 'rejected'
+          AND o.created_at >= ${startValue}::timestamp
+          AND o.created_at < ${endValue}::timestamp + interval '1 day'
+          AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
+          AND (
+            ${regionValue}::text IS NULL
+            OR t.id::text = ${regionValue}::text
+            OR t.name ILIKE ${regionPattern}::text
+          )
+        GROUP BY t.id, t.name
+        ORDER BY count DESC, t.name ASC
+      `) as unknown as Promise<RegionalRow[]>,
     ]);
 
     const kpi = kpiRows[0];
@@ -550,6 +602,15 @@ export class OccurrencesRepository {
             };
           });
 
+    const regionalDistribution =
+      total === 0
+        ? []
+        : regionalRows.map((row) => ({
+            key: row.key,
+            name: row.name,
+            count: Number(row.count),
+          }));
+
     return {
       kpis: {
         totalOccurrences: total,
@@ -566,7 +627,7 @@ export class OccurrencesRepository {
       },
       statusDistribution,
       weeklyEvolution,
-      regionalDistribution: [],
+      regionalDistribution,
     };
   }
 
@@ -576,9 +637,8 @@ export class OccurrencesRepository {
     const startValue = filters.startDate.toISOString().slice(0, 10);
     const endValue = filters.endDate.toISOString().slice(0, 10);
     const statusValue = filters.statusKey ?? null;
-    const regionPattern = filters.region?.trim()
-      ? `%${filters.region.trim()}%`
-      : null;
+    const regionValue = filters.region?.trim() || null;
+    const regionPattern = regionValue ? `%${regionValue}%` : null;
 
     interface RecordRow {
       protocol: string;
@@ -602,6 +662,7 @@ export class OccurrencesRepository {
         END AS resolved_at
       FROM occurrences o
       INNER JOIN occurrence_statuses os ON os.id = o.status_id
+      LEFT JOIN territories t ON t.id = o.territory_id
       LEFT JOIN LATERAL (
         SELECT MAX(sh.changed_at) AS changed_at
         FROM status_histories sh
@@ -616,7 +677,11 @@ export class OccurrencesRepository {
         AND o.created_at >= ${startValue}::timestamp
         AND o.created_at < ${endValue}::timestamp + interval '1 day'
         AND (${statusValue}::text IS NULL OR os.key = ${statusValue}::text)
-        AND (${regionPattern}::text IS NULL OR o.address ILIKE ${regionPattern}::text)
+        AND (
+          ${regionValue}::text IS NULL
+          OR t.id::text = ${regionValue}::text
+          OR t.name ILIKE ${regionPattern}::text
+        )
       ORDER BY o.created_at DESC, o.id ASC
       LIMIT ${MAX_REPORT_RECORDS + 1}
     `)) as unknown as RecordRow[];

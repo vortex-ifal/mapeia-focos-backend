@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import {
   RoleBuilder,
   RoleEntity,
+  TerritoryBuilder,
+  TerritoryEntity,
   UserBuilder,
   UserEntity,
   type AgentWorkloadReadModel,
@@ -37,6 +39,12 @@ export class UserMapper {
       builder.withRole(RoleBuilder.create().withName(dto.role).build());
     }
 
+    if ('territoryId' in dto && dto.territoryId !== undefined) {
+      builder.withTerritory(
+        TerritoryBuilder.create().withId(dto.territoryId).buildReference(),
+      );
+    }
+
     return builder.build();
   }
 
@@ -55,6 +63,11 @@ export class UserMapper {
     if (dto.role !== undefined) {
       builder.withRole(RoleBuilder.create().withName(dto.role).build());
     }
+    if (dto.territoryId !== undefined) {
+      builder.withTerritory(
+        TerritoryBuilder.create().withId(dto.territoryId).buildReference(),
+      );
+    }
 
     return builder.buildForUpdate();
   }
@@ -71,6 +84,12 @@ export class UserMapper {
     return {
       id: readModel.id,
       name: readModel.name,
+      territory: readModel.territory
+        ? {
+            id: readModel.territory.id,
+            name: readModel.territory.name,
+          }
+        : null,
       activeTasksCount: readModel.activeTasksCount,
     };
   }
@@ -89,6 +108,12 @@ export class UserMapper {
       name: readModel.name,
       email: readModel.email,
       role: readModel.role,
+      territory: readModel.territory
+        ? {
+            id: readModel.territory.id,
+            name: readModel.territory.name,
+          }
+        : null,
       isActive: readModel.isActive,
       activeTasksCount: readModel.activeTasksCount,
     };
@@ -116,6 +141,12 @@ export class UserMapper {
     dto.name = readModel.name;
     dto.email = readModel.email;
     dto.role = readModel.role;
+    dto.territory = readModel.territory
+      ? {
+          id: readModel.territory.id,
+          name: readModel.territory.name,
+        }
+      : null;
     dto.isActive = readModel.isActive;
     dto.createdAt = readModel.createdAt;
     dto.updatedAt = readModel.updatedAt;
@@ -146,11 +177,16 @@ export class UserMapper {
       passwordHash: entity.password,
       cpf: entity.cpf,
       roleId: entity.role.id,
+      territoryId: entity.territory?.id ?? null,
       isActive: entity.isActive,
     };
   }
 
-  toDomainFromPersistence(row: UserSelect, role?: RoleEntity): UserEntity {
+  toDomainFromPersistence(
+    row: UserSelect,
+    role?: RoleEntity,
+    territory?: TerritoryEntity | null,
+  ): UserEntity {
     const builder = UserBuilder.create()
       .withId(row.id)
       .withName(row.name)
@@ -163,6 +199,10 @@ export class UserMapper {
 
     if (role) {
       builder.withRole(role);
+    }
+
+    if (territory !== undefined) {
+      builder.withTerritory(territory);
     }
 
     return builder.build();

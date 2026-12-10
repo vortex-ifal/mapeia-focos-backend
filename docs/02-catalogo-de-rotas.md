@@ -46,7 +46,7 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/agents/occurrences` | Query: `AgentWorklistQueryDto` | `agent` | Lista de trabalho do agente |
 | `GET` | `/agents/dashboard` | — | `agent` | Resumo diário do agente |
-| `GET` | `/agents` | — | `manager` | Listar agentes e suas tarefas em andamento |
+| `GET` | `/agents` | — | `manager` | Listar agentes, território de atuação e suas tarefas em andamento |
 
 ---
 
@@ -54,9 +54,9 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 
 | Método HTTP | Path | Parâmetros | Roles | Descrição |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/indicators` | Query: `ReportQueryDto` (`region` busca texto parcial em `address`) | `manager` | Consultar KPIs e gráficos operacionais |
-| `POST` | `/reports/preview` | Body: `ReportQueryDto` (`region` busca texto parcial em `address`) | `manager` | Pré-visualizar o sumário e a distribuição por status |
-| `POST` | `/reports/export` | Body: `ExportReportDto` (`region` busca texto parcial em `address`) | `manager` | Exportar o relatório em PDF ou CSV (limite de 10.000 ocorrências; excedido retorna `422`) |
+| `GET` | `/indicators` | Query: `ReportQueryDto` (`region` filtra por UUID ou nome em `territories`) | `manager` | Consultar KPIs, evolução semanal e distribuição territorial por bairro |
+| `POST` | `/reports/preview` | Body: `ReportQueryDto` (`region` filtra por UUID ou nome em `territories`) | `manager` | Pré-visualizar o sumário e a distribuição por status |
+| `POST` | `/reports/export` | Body: `ExportReportDto` (`region` filtra por UUID ou nome em `territories`) | `manager` | Exportar o relatório em PDF ou CSV (limite de 10.000 ocorrências; excedido retorna `422`) |
 
 ---
 
@@ -75,8 +75,9 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 
 | Método HTTP | Path | Parâmetros | Roles | Descrição |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/team` | Query: `ListTeamMembersQueryDto` | `manager` | Listar profissionais da equipe (ativos e desativados) com paginação, busca e contagem de tarefas ativas |
-| `GET` | `/team/:id` | Param: `UuidParamDto` | `manager` | Consultar detalhes completos de um profissional da equipe e suas atribuições atuais em andamento |
-| `POST` | `/team` | Body: `CreateTeamMemberDto` | `manager` | Provisionar nova conta interna de profissional da equipe (`agent` ou `manager`) |
-| `PATCH` | `/team/:id` | Param: `UuidParamDto`, Body: `UpdateTeamMemberDto` | `manager` | Atualizar dados cadastrais (`name`, `email`, `password`) e nível de acesso (`agent` ou `manager`) de um profissional da equipe |
+| `GET` | `/team` | Query: `ListTeamMembersQueryDto` | `manager` | Listar profissionais da equipe (ativos e desativados) com paginação, busca, território de atuação e contagem de tarefas ativas |
+| `GET` | `/team/territories` | — | `manager` | Listar territórios de atuação (bairros de Arapiraca) disponíveis para vinculação de agentes, ordenados alfabeticamente |
+| `GET` | `/team/:id` | Param: `UuidParamDto` | `manager` | Consultar detalhes completos de um profissional da equipe (incluindo território de atuação) e suas atribuições atuais em andamento |
+| `POST` | `/team` | Body: `CreateTeamMemberDto` | `manager` | Provisionar nova conta interna de profissional da equipe (`agent` com `territoryId` obrigatório, ou `manager` sem `territoryId`) |
+| `PATCH` | `/team/:id` | Param: `UuidParamDto`, Body: `UpdateTeamMemberDto` | `manager` | Atualizar dados cadastrais (`name`, `email`, `password`), nível de acesso (`agent` ou `manager`) e território de atuação (`territoryId`, apenas para `agent`) |
 | `PATCH` | `/team/:id/deactivate` | Param: `UuidParamDto` | `manager` | Desativar logicamente a conta de um profissional da equipe (`isActive = false`) preservando o histórico operacional |

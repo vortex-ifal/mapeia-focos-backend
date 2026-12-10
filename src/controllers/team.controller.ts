@@ -28,11 +28,12 @@ import {
   PaginationResponseDto,
   TeamMemberDetailResponseDto,
   TeamMemberResponseDto,
+  TerritoryResponseDto,
   UpdateTeamMemberDto,
   UuidParamDto,
 } from '../dtos';
 import type { ListTeamMembersFilters } from '../entities';
-import { UserMapper } from '../mappers';
+import { TerritoryMapper, UserMapper } from '../mappers';
 import { UserService } from '../services';
 
 @ApiTags('Team')
@@ -43,6 +44,7 @@ export class TeamController {
   constructor(
     private readonly userService: UserService,
     private readonly userMapper: UserMapper,
+    private readonly territoryMapper: TerritoryMapper,
   ) {}
 
   @Get()
@@ -95,6 +97,29 @@ export class TeamController {
     );
 
     return this.userMapper.toPaginatedTeamMembersDto(paginatedReadModel);
+  }
+
+  @Get('territories')
+  @ApiOperation({
+    summary: 'Listar territórios de atuação disponíveis',
+    description:
+      'Retorna a lista de territórios (bairros de Arapiraca) disponíveis para vinculação de agentes de endemias, ordenados alfabeticamente por nome.',
+  })
+  @ApiOkResponse({
+    description: 'Lista de territórios recuperada com sucesso.',
+    type: [TerritoryResponseDto],
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Usuário não autenticado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Acesso restrito a usuários com perfil de gestão.',
+  })
+  async findTerritories(): Promise<TerritoryResponseDto[]> {
+    const territories = await this.userService.findTerritories();
+    return territories.map((territory) => this.territoryMapper.toDto(territory));
   }
 
   @Get(':id')
@@ -160,6 +185,15 @@ export class TeamController {
     status: HttpStatus.CONFLICT,
     description: 'E-mail ou CPF já cadastrado no sistema.',
   })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Território de atuação informado não encontrado.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description:
+      'Regra de território violada (território obrigatório para agentes e não permitido para gestores).',
+  })
   async create(
     @Body() dto: CreateTeamMemberDto,
   ): Promise<CreatedResponseDto> {
@@ -202,6 +236,11 @@ export class TeamController {
     status: HttpStatus.CONFLICT,
     description: 'E-mail já cadastrado no sistema.',
   })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description:
+      'Regra de território violada (território obrigatório para agentes e não permitido para gestores).',
+  })
   async update(
     @Param() params: UuidParamDto,
     @Body() dto: UpdateTeamMemberDto,
@@ -211,7 +250,8 @@ export class TeamController {
       dto.name === undefined &&
       dto.email === undefined &&
       dto.password === undefined &&
-      dto.role === undefined
+      dto.role === undefined &&
+      dto.territoryId === undefined
     ) {
       throw new BadRequestException(
         'Informe ao menos um campo para atualização',

@@ -1,6 +1,7 @@
 export * from './pagination';
 export * from './user';
 export * from './role';
+export * from './territory';
 export * from './occurrence';
 export * from './inspection';
 export * from './occurrence-status';

@@ -1,4 +1,5 @@
 import type { OccurrencePriority } from '../../occurrence';
+import type { TeamMemberTerritoryReadModel } from './team-member.read-model';
 
 export interface TeamMemberAssignmentReadModel {
   occurrenceId: string;
@@ -16,6 +17,7 @@ export interface TeamMemberDetailReadModel {
   name: string;
   email: string;
   role: string;
+  territory: TeamMemberTerritoryReadModel | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

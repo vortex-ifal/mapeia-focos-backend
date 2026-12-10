@@ -41,8 +41,8 @@ export class ReportQueryDto {
 
   @ApiPropertyOptional({
     description:
-      'Filtrar por texto parcial no endereço da ocorrência; não representa uma região estruturada',
-    example: 'Centro',
+      'Filtrar por território de atuação da ocorrência (UUID ou nome do bairro na tabela territories)',
+    example: 'CENTRO',
     maxLength: 100,
   })
   @IsOptional()

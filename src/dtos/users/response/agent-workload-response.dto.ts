@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TerritoryResponseDto } from '../../team';
 
 export class AgentWorkloadResponseDto {
   @ApiProperty({
@@ -12,6 +13,13 @@ export class AgentWorkloadResponseDto {
     example: 'Agente de Endemias',
   })
   name: string;
+
+  @ApiProperty({
+    description: 'Território de atuação do agente',
+    type: TerritoryResponseDto,
+    nullable: true,
+  })
+  territory: TerritoryResponseDto | null;
 
   @ApiProperty({
     description: 'Quantidade de ocorrências em andamento atribuídas ao agente',
