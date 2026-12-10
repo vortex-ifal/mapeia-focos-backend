@@ -13,7 +13,9 @@ export class InspectionEntity {
   private readonly _actionsTaken: string | null;
   private readonly _notes: string | null;
   private readonly _result: InspectionResult | null;
+  private readonly _clientRequestId: string | null;
   private readonly _inspectedAt?: Date;
+  private readonly _receivedAt?: Date;
 
   constructor(props: InspectionProps) {
     this._id = props.id;
@@ -24,7 +26,9 @@ export class InspectionEntity {
     this._actionsTaken = props.actionsTaken ?? null;
     this._notes = props.notes ?? null;
     this._result = props.result ?? null;
+    this._clientRequestId = props.clientRequestId ?? null;
     this._inspectedAt = props.inspectedAt;
+    this._receivedAt = props.receivedAt;
   }
 
   get id(): string | undefined {
@@ -59,8 +63,16 @@ export class InspectionEntity {
     return this._result;
   }
 
+  get clientRequestId(): string | null {
+    return this._clientRequestId;
+  }
+
   get inspectedAt(): Date | undefined {
     return this._inspectedAt;
+  }
+
+  get receivedAt(): Date | undefined {
+    return this._receivedAt;
   }
 
   shouldResolveOccurrence(): boolean {
@@ -80,6 +92,24 @@ export class InspectionEntity {
       this._result === InspectionResult.RESIDENT_REFUSED ||
       this._result === InspectionResult.ABANDONED_PROPERTY ||
       this._result === InspectionResult.RETURN_REQUIRED
+    );
+  }
+
+  matchesCompletionPayload(other: InspectionEntity): boolean {
+    const sameTimestamp =
+      this._inspectedAt !== undefined &&
+      other.inspectedAt !== undefined &&
+      this._inspectedAt.getTime() === other.inspectedAt.getTime();
+
+    return (
+      this._occurrenceId === other.occurrenceId &&
+      this._agentId === other.agentId &&
+      this._status === InspectionStatus.COMPLETED &&
+      this._condition === other.condition &&
+      this._actionsTaken === other.actionsTaken &&
+      this._notes === other.notes &&
+      this._result === other.result &&
+      sameTimestamp
     );
   }
 }

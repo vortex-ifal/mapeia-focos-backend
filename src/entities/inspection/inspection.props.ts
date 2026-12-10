@@ -9,5 +9,7 @@ export interface InspectionProps {
   actionsTaken?: string | null;
   notes?: string | null;
   result?: InspectionResult | null;
+  clientRequestId?: string | null;
   inspectedAt?: Date;
+  receivedAt?: Date;
 }

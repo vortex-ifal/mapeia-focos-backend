@@ -658,18 +658,24 @@ export class OccurrencesController {
   @Roles('agent')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Concluir vistoria com definição de desfecho',
+    summary: 'Concluir vistoria com definição de desfecho (idempotente)',
     description:
-      'Finaliza a vistoria (promovendo o rascunho existente ou criando novo registro) com o desfecho informado. O desfecho "focus_eliminated" atualiza a ocorrência para "resolved"; os desfechos de pendência ("property_closed", "resident_refused", "abandoned_property" e "return_required") atualizam para "pending_rescheduling" e registram o motivo específico no histórico.',
+      'Finaliza a vistoria (promovendo o rascunho existente ou criando novo registro) com idempotência baseada em "clientRequestId" e preservação do horário real em campo via "performedAt" (mantendo "receivedAt" no servidor). ' +
+      'Reenvios com o mesmo "clientRequestId" e mesmo conteúdo retornam a vistoria original sem duplicar registros, histórico ou alterar status novamente; reutilizar o mesmo "clientRequestId" com conteúdo divergente retorna 409 Conflict. ' +
+      'Comportamento por desfecho: "focus_eliminated" atualiza a ocorrência para "resolved" e registra o evento "inspection_performed"; ' +
+      '"property_closed", "resident_refused", "abandoned_property" e "return_required" atualizam para "pending_rescheduling" e registram o motivo específico no histórico; ' +
+      '"larvicide_applied" conclui a vistoria mantendo a ocorrência em "forwarded_for_inspection" sem transição automática de status.',
   })
   @ApiResponse({
     status: HttpStatus.CREATED,
-    description: 'Vistoria concluída com sucesso.',
+    description:
+      'Vistoria concluída com sucesso ou registro original reutilizado em reenvio idempotente com o mesmo clientRequestId e mesmo conteúdo.',
     type: InspectionResponseDto,
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Parâmetros ou dados da vistoria inválidos.',
+    description:
+      'Parâmetros ou dados da vistoria inválidos (ex.: clientRequestId não é UUID, performedAt fora do formato ISO 8601 com fuso horário ou campos obrigatórios ausentes).',
   })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
@@ -682,7 +688,7 @@ export class OccurrencesController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'A ocorrência está arquivada ou não se encontra encaminhada para vistoria.',
+      'O clientRequestId já foi utilizado com conteúdo diferente, a ocorrência está arquivada, não está encaminhada para vistoria ou sofreu alteração concorrente.',
   })
   async completeInspection(
     @CurrentUser() user: AuthenticatedUserPayload,

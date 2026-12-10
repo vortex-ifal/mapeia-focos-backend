@@ -35,7 +35,7 @@ Referência dos endpoints expostos pelos controllers em `src/controllers/`, agru
 | `GET` | `/occurrences/:id/history` | Path: `id` (`UuidParamDto`) | `manager` | Consultar linha do tempo de uma ocorrência |
 | `PUT` | `/occurrences/:id/inspections/draft` | Path: `id` (`UuidParamDto`), Body: `SaveInspectionDraftDto` | `agent` | Salvar ou atualizar rascunho de vistoria |
 | `GET` | `/occurrences/:id/inspections/draft` | Path: `id` (`UuidParamDto`) | `agent` | Consultar rascunho de vistoria do agente |
-| `POST` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`), Body: `CompleteInspectionDto` | `agent` | Concluir vistoria com definição de desfecho (atualizando para `resolved` ou `pending_rescheduling` com evento no histórico) |
+| `POST` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`), Body: `CompleteInspectionDto` (`clientRequestId`, `performedAt`) | `agent` | Concluir vistoria de forma idempotente com timestamp de campo (`focus_eliminated` → `resolved`; pendências → `pending_rescheduling`; `larvicide_applied` mantém `forwarded_for_inspection`) |
 | `GET` | `/occurrences/:id/inspections` | Path: `id` (`UuidParamDto`) | `agent`, `manager` | Listar vistorias de uma ocorrência |
 
 ---

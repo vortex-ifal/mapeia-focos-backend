@@ -71,6 +71,13 @@
       "when": 1796652097518,
       "tag": "20261207140137_add_return_required_to_inspection_result",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796917284940,
+      "tag": "20261210154124_add_idempotency_and_received_at_to_inspections",
+      "breakpoints": true
     }
   ]
 }

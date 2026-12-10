@@ -20,6 +20,7 @@ import {
   OccurrenceEventsRepository,
   OccurrencesRepository,
   OccurrenceStatusesRepository,
+  type CompleteInspectionPersistenceResult,
   type OccurrenceStatusTransition,
 } from '../repositories';
 
@@ -67,28 +68,41 @@ export class InspectionService {
     agentId: string,
     input: InspectionEntity,
   ): Promise<InspectionEntity> {
-    const occurrence = await this.validateOccurrenceAndAgentAccess(
+    const occurrence = await this.occurrencesRepository.findById(occurrenceId);
+    if (!occurrence) {
+      throw new NotFoundException('Ocorrência não encontrada no sistema');
+    }
+
+    if (input.clientRequestId) {
+      const existingInspection =
+        await this.inspectionsRepository.findByClientRequestId(
+          occurrenceId,
+          agentId,
+          input.clientRequestId,
+        );
+
+      if (existingInspection) {
+        return this.resolveIdempotentInspection(existingInspection, input);
+      }
+    }
+
+    await this.validateLoadedOccurrenceAndAgentAccess(
       occurrenceId,
+      occurrence,
       agentId,
     );
 
-    const existingDraft =
-      await this.inspectionsRepository.findDraftByOccurrenceAndAgent(
-        occurrenceId,
-        agentId,
+    const currentStatusId = occurrence.status?.id;
+    if (!currentStatusId) {
+      throw new InternalServerErrorException(
+        'Status atual da ocorrência não identificado no sistema',
       );
+    }
 
     let statusTransition: OccurrenceStatusTransition | undefined;
     let historyEntity: OccurrenceHistoryEntity | undefined;
 
     if (input.shouldResolveOccurrence()) {
-      const previousStatusId = occurrence.status?.id;
-      if (!previousStatusId) {
-        throw new InternalServerErrorException(
-          'Status atual da ocorrência não identificado no sistema',
-        );
-      }
-
       const resolvedStatus = await this.occurrenceStatusesRepository.findByKey(
         OccurrenceStatusKey.RESOLVED,
       );
@@ -108,7 +122,7 @@ export class InspectionService {
       }
 
       statusTransition = {
-        previousStatusId,
+        previousStatusId: currentStatusId,
         newStatusId: resolvedStatus.id,
       };
       historyEntity = OccurrenceHistoryBuilder.create()
@@ -117,13 +131,6 @@ export class InspectionService {
         .withUserId(agentId)
         .build();
     } else if (input.requiresRescheduling()) {
-      const previousStatusId = occurrence.status?.id;
-      if (!previousStatusId) {
-        throw new InternalServerErrorException(
-          'Status atual da ocorrência não identificado no sistema',
-        );
-      }
-
       const pendingReschedulingStatus =
         await this.occurrenceStatusesRepository.findByKey(
           OccurrenceStatusKey.PENDING_RESCHEDULING,
@@ -144,7 +151,7 @@ export class InspectionService {
       }
 
       statusTransition = {
-        previousStatusId,
+        previousStatusId: currentStatusId,
         newStatusId: pendingReschedulingStatus.id,
       };
       historyEntity = OccurrenceHistoryBuilder.create()
@@ -154,20 +161,56 @@ export class InspectionService {
         .build();
     }
 
-    const completed = await this.inspectionsRepository.completeWithStatusUpdate(
-      input,
-      existingDraft?.id,
-      statusTransition,
-      historyEntity,
-    );
+    let persistenceResult: CompleteInspectionPersistenceResult | null;
+    try {
+      persistenceResult =
+        await this.inspectionsRepository.completeWithStatusUpdate(
+          input,
+          currentStatusId,
+          statusTransition,
+          historyEntity,
+        );
+    } catch (error) {
+      if (this.isUniqueViolationError(error) && input.clientRequestId) {
+        const existingAfterConflict =
+          await this.inspectionsRepository.findByClientRequestId(
+            occurrenceId,
+            agentId,
+            input.clientRequestId,
+          );
+        if (existingAfterConflict) {
+          return this.resolveIdempotentInspection(existingAfterConflict, input);
+        }
+      }
+      throw error;
+    }
 
-    if (!completed) {
+    if (!persistenceResult) {
+      if (input.clientRequestId) {
+        const existingAfterRace =
+          await this.inspectionsRepository.findByClientRequestId(
+            occurrenceId,
+            agentId,
+            input.clientRequestId,
+          );
+        if (existingAfterRace) {
+          return this.resolveIdempotentInspection(existingAfterRace, input);
+        }
+      }
+
       throw new ConflictException(
         'Não foi possível concluir a vistoria devido a uma alteração concorrente na ocorrência',
       );
     }
 
-    return completed;
+    if (!persistenceResult.created) {
+      return this.resolveIdempotentInspection(
+        persistenceResult.inspection,
+        input,
+      );
+    }
+
+    return persistenceResult.inspection;
   }
 
   async findByOccurrenceId(occurrenceId: string): Promise<InspectionEntity[]> {
@@ -188,6 +231,19 @@ export class InspectionService {
       throw new NotFoundException('Ocorrência não encontrada no sistema');
     }
 
+    await this.validateLoadedOccurrenceAndAgentAccess(
+      occurrenceId,
+      occurrence,
+      agentId,
+    );
+    return occurrence;
+  }
+
+  private async validateLoadedOccurrenceAndAgentAccess(
+    occurrenceId: string,
+    occurrence: OccurrenceEntity,
+    agentId: string,
+  ): Promise<void> {
     if (occurrence.archivedAt) {
       throw new ConflictException(
         'Ocorrências arquivadas não podem ser vistoriadas',
@@ -209,8 +265,26 @@ export class InspectionService {
         'Apenas o agente responsável atribuído à ocorrência pode registrar vistorias',
       );
     }
+  }
 
-    return occurrence;
+  private resolveIdempotentInspection(
+    existing: InspectionEntity,
+    input: InspectionEntity,
+  ): InspectionEntity {
+    if (!existing.matchesCompletionPayload(input)) {
+      throw new ConflictException(
+        'O identificador de requisição (clientRequestId) já foi utilizado com conteúdo diferente',
+      );
+    }
+
+    return existing;
+  }
+
+  private isUniqueViolationError(error: unknown): boolean {
+    const code =
+      (error as { code?: string; cause?: { code?: string } })?.code ??
+      (error as { cause?: { code?: string } })?.cause?.code;
+    return code === '23505';
   }
 
   private resolvePendingReschedulingEventKey(

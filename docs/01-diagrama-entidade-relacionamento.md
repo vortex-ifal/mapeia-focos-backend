@@ -76,7 +76,9 @@ erDiagram
         string actions_taken
         string notes
         enum result "focus_eliminated | larvicide_applied | property_closed | resident_refused | abandoned_property | return_required"
-        timestamp inspected_at
+        uuid client_request_id UK "Unico com (occurrence_id, agent_id)"
+        timestamp inspected_at "Horario real em campo (performedAt)"
+        timestamp received_at "Horario de recebimento no servidor"
     }
 
     STATUS_HISTORY["STATUS_HISTORY (Histórico de Status)"] {
@@ -134,7 +136,7 @@ erDiagram
 | Prioridade de ocorrência | Coluna `priority` na tabela `OCCURRENCE` com tipo ENUM nativo (`low`, `medium`, `high`), preenchida pelo gestor após a validação da ocorrência |
 | Código de protocolo | Coluna `protocol` única (`varchar(5)`) gerada exclusivamente pelo backend para consulta pública sem autenticação |
 | Arquivamento administrativo | Coluna nullable `archived_at` na tabela `OCCURRENCE`, separada do fluxo de status e de `is_active` |
-| Vistoria | Entidade `INSPECTION` própria com resultado e pendência |
+| Vistoria | Entidade `INSPECTION` com resultado, pendência, chave idempotente `client_request_id` com `UNIQUE (occurrence_id, agent_id, client_request_id)`, `inspected_at` refletindo o horário em campo (`performedAt`) e `received_at` para auditoria do recebimento no servidor |
 | Status | Entidade/tabela `STATUS_HISTORY` para auditoria de mudanças com chave primária composta `(occurrence_id, changed_at)`, vinculando `previous_status_id` e `new_status_id` a `OCCURRENCE_STATUS` |
 | Linha do tempo | Entidades `OCCURRENCE_EVENT` (catálogo mestre de ações com `key` única e `description`) e `OCCURRENCE_HISTORY` (registro imutável de eventos vinculados à ocorrência e ao usuário autor) |
 | Mídias | Entidade `MEDIA` separada com `storage_key` e flag `is_public` (privacidade — RN03). Armazena a chave privada do Cloudflare R2; o acesso é intermediado via Presigned URLs com expiração curta. |

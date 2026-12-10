@@ -27,6 +27,7 @@ export class InspectionMapper {
       .withActionsTaken(dto.actionsTaken ?? null)
       .withNotes(dto.notes ?? null)
       .withResult(null)
+      .withClientRequestId(null)
       .build();
   }
 
@@ -43,11 +44,13 @@ export class InspectionMapper {
       .withActionsTaken(dto.actionsTaken)
       .withNotes(dto.notes ?? null)
       .withResult(dto.result)
+      .withClientRequestId(dto.clientRequestId)
+      .withInspectedAt(new Date(dto.performedAt))
       .build();
   }
 
   toDomainFromPersistence(row: InspectionSelect): InspectionEntity {
-    const builder = InspectionBuilder.create()
+    return InspectionBuilder.create()
       .withId(row.id)
       .withOccurrenceId(row.occurrenceId)
       .withAgentId(row.agentId)
@@ -56,9 +59,10 @@ export class InspectionMapper {
       .withActionsTaken(row.actionsTaken)
       .withNotes(row.notes)
       .withResult((row.result as InspectionResult | null) ?? null)
-      .withInspectedAt(row.inspectedAt);
-
-    return builder.build();
+      .withClientRequestId(row.clientRequestId)
+      .withInspectedAt(row.inspectedAt)
+      .withReceivedAt(row.receivedAt)
+      .build();
   }
 
   toPersistence(entity: InspectionEntity): InspectionInsert {
@@ -71,10 +75,15 @@ export class InspectionMapper {
       actionsTaken: entity.actionsTaken,
       notes: entity.notes,
       result: entity.result,
+      clientRequestId: entity.clientRequestId,
+      ...(entity.inspectedAt ? { inspectedAt: entity.inspectedAt } : {}),
+      ...(entity.receivedAt ? { receivedAt: entity.receivedAt } : {}),
     };
   }
 
   toDto(entity: InspectionEntity): InspectionResponseDto {
+    const fallbackDate = entity.inspectedAt ?? new Date();
+
     return {
       id: entity.id ?? '',
       occurrenceId: entity.occurrenceId,
@@ -84,7 +93,9 @@ export class InspectionMapper {
       actionsTaken: entity.actionsTaken,
       notes: entity.notes,
       result: entity.result,
-      inspectedAt: entity.inspectedAt ?? new Date(),
+      clientRequestId: entity.clientRequestId,
+      inspectedAt: fallbackDate,
+      receivedAt: entity.receivedAt ?? fallbackDate,
     };
   }
 }

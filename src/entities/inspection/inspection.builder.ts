@@ -60,8 +60,18 @@ export class InspectionBuilder {
     return this;
   }
 
+  withClientRequestId(clientRequestId?: string | null): this {
+    this.props.clientRequestId = clientRequestId;
+    return this;
+  }
+
   withInspectedAt(inspectedAt: Date): this {
     this.props.inspectedAt = inspectedAt;
+    return this;
+  }
+
+  withReceivedAt(receivedAt: Date): this {
+    this.props.receivedAt = receivedAt;
     return this;
   }
 

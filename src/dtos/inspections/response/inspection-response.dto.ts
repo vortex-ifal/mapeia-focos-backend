@@ -56,9 +56,25 @@ export class InspectionResponseDto {
   })
   result: InspectionResult | null;
 
+  @ApiPropertyOptional({
+    description:
+      'Identificador de idempotência enviado pelo dispositivo na conclusão da vistoria',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    nullable: true,
+  })
+  clientRequestId: string | null;
+
   @ApiProperty({
-    description: 'Data e hora da primeira inserção da vistoria',
-    example: '2026-11-24T17:15:00.000Z',
+    description:
+      'Data e hora da realização da vistoria em campo (reflete performedAt na conclusão ou criação inicial no rascunho)',
+    example: '2026-12-10T13:30:00.000Z',
   })
   inspectedAt: Date;
+
+  @ApiProperty({
+    description:
+      'Data e hora em que a vistoria foi recebida e gravada pelo servidor',
+    example: '2026-12-10T15:42:10.000Z',
+  })
+  receivedAt: Date;
 }
