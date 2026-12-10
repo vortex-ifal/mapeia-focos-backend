@@ -63,14 +63,6 @@ export class InspectionEntity {
     return this._inspectedAt;
   }
 
-  isDraft(): boolean {
-    return this._status === InspectionStatus.DRAFT;
-  }
-
-  isCompleted(): boolean {
-    return this._status === InspectionStatus.COMPLETED;
-  }
-
   shouldResolveOccurrence(): boolean {
     return (
       this._status === InspectionStatus.COMPLETED &&

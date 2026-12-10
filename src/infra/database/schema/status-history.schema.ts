@@ -24,6 +24,3 @@ export const statusHistoriesTable = pgTable(
     primaryKey({ columns: [table.occurrenceId, table.changedAt] }),
   ],
 );
-
-export type StatusHistorySelect = typeof statusHistoriesTable.$inferSelect;
-export type StatusHistoryInsert = typeof statusHistoriesTable.$inferInsert;
