@@ -92,6 +92,13 @@
       "when": 1796938953255,
       "tag": "20261210214233_add_territory_to_occurrences",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797007185294,
+      "tag": "20261211163945_replace_users_cpf_unique_with_cpf_role_id",
+      "breakpoints": true
     }
   ]
 }

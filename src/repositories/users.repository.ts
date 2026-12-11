@@ -61,7 +61,14 @@ export class UsersRepository {
     return this.mapper.toDomainFromPersistence(result.user, role);
   }
 
-  async findByCpf(cpf: string): Promise<UserEntity | null> {
+  async findByCpfAndRoleNames(
+    cpf: string,
+    roleNames: string[],
+  ): Promise<UserEntity | null> {
+    if (roleNames.length === 0) {
+      return null;
+    }
+
     const [result] = await this.db
       .select({
         user: usersTable,
@@ -69,7 +76,9 @@ export class UsersRepository {
       })
       .from(usersTable)
       .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
-      .where(eq(usersTable.cpf, cpf))
+      .where(
+        and(eq(usersTable.cpf, cpf), inArray(rolesTable.name, roleNames)),
+      )
       .limit(1);
 
     if (!result) {

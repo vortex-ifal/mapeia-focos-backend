@@ -39,7 +39,8 @@ export class AuthController {
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'E-mail ou CPF já cadastrado no sistema.',
+    description:
+      'E-mail já cadastrado ou CPF já vinculado a uma conta de cidadão.',
   })
   async register(@Body() dto: CreateUserDto): Promise<CreatedResponseDto> {
     const domainEntity = this.userMapper.toDomainFromDto(dto);

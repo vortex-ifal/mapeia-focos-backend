@@ -26,7 +26,7 @@ erDiagram
     USER["USER (Usuário)"] {
         uuid id PK
         string name
-        string cpf UK "Hash HMAC-SHA256 (64 chars)"
+        string cpf UK "Hash HMAC-SHA256 (64 chars) — Único com role_id"
         string email UK
         string password_hash
         uuid role_id FK
@@ -142,6 +142,7 @@ erDiagram
 | Decisão | Escolha |
 |---|---|
 | Perfis de usuário | Tabela `ROLE` relacional com `name` único (`citizen`, `agent`, `manager`), vinculada à tabela `USER` via `role_id` |
+| Unicidade de CPF | Chave única composta `UNIQUE (cpf, role_id)` na tabela `USER`, combinada à regra de domínio que permite no máximo 1 conta de cidadão (`citizen`) e 1 conta interna (`agent` ou `manager`) por CPF (com e-mails distintos) |
 | Territórios de atuação | Tabela `TERRITORY` relacional com `id` (UUIDv7) e `name` único (bairros de Arapiraca), vinculada a `USER` (`territory_id` nullable, obrigatório apenas para `agent`) e a `OCCURRENCE` (`territory_id` nullable, preenchido no despacho com o território do agente responsável) |
 | Status de ocorrência | Tabela `OCCURRENCE_STATUS` relacional com `key` única em inglês (`registered`, `under_review`, `rejected`, `accepted`, `forwarded_for_inspection`, `resolved`, `pending_rescheduling`) e `name` descritivo |
 | Prioridade de ocorrência | Coluna `priority` na tabela `OCCURRENCE` com tipo ENUM nativo (`low`, `medium`, `high`), preenchida pelo gestor após a validação da ocorrência |

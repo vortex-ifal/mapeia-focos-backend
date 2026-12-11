@@ -42,11 +42,6 @@ export class UserService {
       throw new ConflictException('E-mail já cadastrado no sistema');
     }
 
-    const existingByCpf = await this.findByCpf(entity.cpf);
-    if (existingByCpf) {
-      throw new ConflictException('CPF já cadastrado no sistema');
-    }
-
     let role = entity.role;
     if (!role?.id) {
       const roleName = role?.name ?? 'citizen';
@@ -57,6 +52,20 @@ export class UserService {
         );
       }
       role = resolvedRole;
+    }
+
+    const cpfScopeRoles =
+      role.name === 'citizen' ? ['citizen'] : ['agent', 'manager'];
+    const existingByCpf = await this.findByCpfAndRoleNames(
+      entity.cpf,
+      cpfScopeRoles,
+    );
+    if (existingByCpf) {
+      const conflictMessage =
+        role.name === 'citizen'
+          ? 'CPF já cadastrado para uma conta de cidadão'
+          : 'CPF já cadastrado para uma conta interna da equipe';
+      throw new ConflictException(conflictMessage);
     }
 
     let territory: TerritoryEntity | null = null;
@@ -99,7 +108,9 @@ export class UserService {
         (error as { cause?: { code?: string } })?.cause?.code;
 
       if (code === '23505') {
-        throw new ConflictException('E-mail ou CPF já cadastrado no sistema');
+        throw new ConflictException(
+          'E-mail já cadastrado ou CPF já vinculado a este perfil',
+        );
       }
 
       // Propaga qualquer outro erro inesperado (ex.: falha de conexão)
@@ -107,9 +118,12 @@ export class UserService {
     }
   }
 
-  private async findByCpf(cpf: string): Promise<UserEntity | null> {
+  private async findByCpfAndRoleNames(
+    cpf: string,
+    roleNames: string[],
+  ): Promise<UserEntity | null> {
     const cpfHash = this.cryptoService.hashDeterministic(cpf);
-    return this.usersRepository.findByCpf(cpfHash);
+    return this.usersRepository.findByCpfAndRoleNames(cpfHash, roleNames);
   }
 
   async findProfileById(id: string): Promise<UserEntity> {

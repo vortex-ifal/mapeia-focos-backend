@@ -162,7 +162,7 @@ export class TeamController {
     summary: 'Provisionar novo profissional na equipe',
     description:
       'Cadastra uma nova conta interna de profissional (agente ou gestor), aplicando hash na senha e no CPF, ' +
-      'e garantindo unicidade de e-mail e CPF.',
+      'garantindo unicidade global de e-mail e no máximo uma conta interna por CPF.',
   })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -183,7 +183,8 @@ export class TeamController {
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'E-mail ou CPF já cadastrado no sistema.',
+    description:
+      'E-mail já cadastrado ou CPF já vinculado a uma conta interna da equipe.',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
